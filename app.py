@@ -181,9 +181,9 @@ if selected_row is not None:
     status += f" · molecule **{selected_row.compound_id.strip()}**"
 st.markdown(status)
 
-# ---------- ① model comparison ----------
+# ---------- model comparison ----------
 
-st.subheader("① Which model predicts best?")
+comparison_title = st.empty()  # filled once the summary is known: the title states the result
 metric = st.radio("Metric", ["RMSE", "MAE"], horizontal=True, label_visibility="collapsed",
                   help="RMSE weighs large errors more; MAE is the average absolute error. Both in log S.")
 comparison_partition = partition if partition != "all" else default_partition
@@ -198,6 +198,14 @@ for s in split_types:
                          & predictions.seed.isin(seeds) & (predictions.partition == comparison_partition)]
     judged = judged.merge(molecules[["record_id", "esol_prediction"]], on="record_id")
     reference[s] = float(np.mean([score(g.esol_prediction - g.measured_log_s) for _, g in judged.groupby("seed")]))
+winners = {s: summary[summary.split_type == s].sort_values("value_mean").iloc[0] for s in split_types}
+if len({w.model for w in winners.values()}) == 1:
+    w = next(iter(winners.values()))
+    comparison_title.subheader(f"{MODEL_LABELS[w.model]} has the lowest {metric} "
+                               f"{'on both split types' if len(split_types) > 1 else f'on the {split_types[0]} split'}")
+else:
+    comparison_title.subheader(" · ".join(f"{MODEL_LABELS[w.model]} has the lowest {metric} on {s} splits"
+                                          for s, w in winners.items()))
 st.plotly_chart(charts.model_comparison(summary, model, reference, MODEL_LABELS, split_types, metric),
                 key=chart_key("comparison"), on_select=on_model_click, selection_mode="points", width="stretch")
 
@@ -220,7 +228,7 @@ if bundle["history"] is not None and seed_choice != "all":
     best_epochs = {(r.split_type, r.seed): int(r.best_epoch) for r in validated.itertuples()}
     kept = " · ".join(f"{r.split_type} kept epoch {r.best_epoch}, validation RMSE {r.rmse:.2f}"
                       for r in validated.itertuples())
-    st.markdown(f"**How did {MODEL_LABELS[model]} train? Seed {seed_choice}:** {kept}")
+    st.markdown(f"**Training of {MODEL_LABELS[model]}, seed {seed_choice}:** {kept}")
     st.plotly_chart(charts.training_curves(curves, best_epochs, split_types, seed_choice), key=chart_key("curves"),
                     width="stretch")
     st.caption("Each run trains until its validation error has not improved for "
@@ -230,11 +238,12 @@ if bundle["history"] is not None and seed_choice != "all":
 elif bundle["history"] is not None:
     st.caption("Training curves: pick a seed under *Run details* in the sidebar.")
 
-# ---------- ② headline numbers ----------
+# ---------- headline numbers ----------
 
-st.subheader(f"② How good is {MODEL_LABELS[model]}{' for this group' if state.group else ''}?")
 esol_rmse = rmse(focus.esol_prediction - focus.measured_log_s)
 model_rmse = rmse(focus.error)
+st.subheader(f"{MODEL_LABELS[model]}{' on this group' if state.group else ''}: RMSE {model_rmse:.2f}, "
+             f"{abs(model_rmse - esol_rmse):.2f} {'lower' if model_rmse < esol_rmse else 'higher'} than the ESOL equation")
 cols = st.columns([1, 1, 1, 1.4])
 cols[0].metric("RMSE (log S)", f"{model_rmse:.2f}", f"{model_rmse - esol_rmse:+.2f} vs ESOL equation",
                delta_color="inverse")
@@ -252,11 +261,17 @@ if state.group:
 
 overall = rmse(run.error)
 
-# ---------- ③ prediction quality ----------
+# ---------- prediction quality ----------
 
+edges = np.arange(np.floor(run.measured_log_s.min()), np.ceil(run.measured_log_s.max()) + 1, 1.0)
+by_bin = run.groupby(pd.cut(run.measured_log_s, edges), observed=True).error.agg(["mean", "size"])
+by_bin = by_bin[by_bin["size"] >= 10]
+low_end, high_end = by_bin.iloc[0], by_bin.iloc[-1]
+pulled = low_end["mean"] > 0 > high_end["mean"]
 left, right = st.columns(2)
 with left:
-    st.subheader("③ How close are the predictions?")
+    st.subheader(f"{(run.abs_error <= 0.5).mean():.0%} of predictions are within ±0.5 log S; "
+                 f"{(run.abs_error > 1).sum()} miss by more than 1")
     view = st.radio("View", ["Predicted vs measured", "GNN vs ESOL equation error"], horizontal=True,
                     label_visibility="collapsed")
     if view == "Predicted vs measured":
@@ -269,17 +284,12 @@ with left:
                     selection_mode=("points", "box", "lasso"), width="stretch")
     st.caption(f"{len(run)} points. {note}")
 with right:
-    st.subheader("Where along the solubility range?")
-    edges = np.arange(np.floor(run.measured_log_s.min()), np.ceil(run.measured_log_s.max()) + 1, 1.0)
-    by_bin = run.groupby(pd.cut(run.measured_log_s, edges), observed=True).error.agg(["mean", "size"])
-    by_bin = by_bin[by_bin["size"] >= 10]
-    low_end, high_end = by_bin.iloc[0], by_bin.iloc[-1]
+    st.subheader("Predictions are pulled toward the middle of the solubility range" if pulled
+                 else "Error along the measured solubility range")
 
     def describe(interval, mean):
         return f"log S {interval.left:g} to {interval.right:g} predicted {'too soluble' if mean > 0 else 'too insoluble'} ({mean:+.2f})"
-    pulled = low_end["mean"] > 0 > high_end["mean"]
-    st.markdown(f"**{'Predictions are pulled toward the middle: ' if pulled else ''}"
-                f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}**")
+    st.markdown(f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}")
     st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
                     key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
@@ -289,7 +299,7 @@ with right:
 st.caption("On any scatter plot: click a point to inspect the molecule. To select a group, pick the box or lasso "
            "tool in the chart's toolbar (top right) and drag; the selection then filters the whole page.")
 
-# ---------- ④ which molecules are hard ----------
+# ---------- which molecules are hard ----------
 
 
 def characteristic_groups(frame: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -376,10 +386,9 @@ def show_functional_groups() -> None:
                "Orange outline: groups of the selected molecule.")
 
 
-st.subheader("④ Which kinds of molecules are hard?")
 direction = "rises" if top.high_group == panels[0]["groups"].group.iloc[-1] else "changes"
-st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
-            f"{top.high:.2f} ({top.high_group})**")
+st.subheader(f"Error {direction} most with {top['name'].lower()}")
+st.markdown(f"RMSE {top.low:.2f} for {top.low_group} → {top.high:.2f} for {top.high_group}")
 if OVERVIEW_STYLE == "trends":
     st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
                     on_select=on_overview_click, selection_mode="points", width="stretch")
@@ -389,7 +398,10 @@ if OVERVIEW_STYLE == "trends":
                "Click a panel's line for its detail below.")
     fg_col, detail_col = st.columns(2)
     with fg_col:
-        st.markdown("**Functional groups** (no low-to-high order, so shown as sorted bars)")
+        fg = characteristic_groups(run, "functional_groups")
+        fg = fg[fg.molecules >= 10].sort_values("rmse")
+        st.markdown(f"**Functional groups: hardest with {fg.group.iloc[-1]}** (RMSE {fg.rmse.iloc[-1]:.2f}), "
+                    f"easiest with {fg.group.iloc[0]} ({fg.rmse.iloc[0]:.2f})")
         show_functional_groups()
     with detail_col:
         show_detail(shown)
@@ -403,9 +415,9 @@ else:
     with detail_col:
         show_detail(shown)
 
-# ---------- ⑤ molecules ----------
+# ---------- molecules ----------
 
-st.subheader("⑤ Individual molecules")
+st.subheader(f"Every prediction{' in this group' if state.group else ''}, largest error first")
 table_col, mol_col = st.columns([1.9, 1])
 with table_col:
     columns = ["row_key", "compound_id", "measured_log_s", "predicted_log_s", "error", "nearest_train_similarity"]

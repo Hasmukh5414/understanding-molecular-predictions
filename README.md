@@ -15,13 +15,15 @@ The app looks for a data bundle in `../esol-gnn/results/<experiment>/dashboard/`
 
 ## Layout: from the big picture to one molecule
 
-| Block | Question | Interaction |
+Each block's title states its current finding (for example "Error rises most with heavy atoms") and updates with the selection.
+
+| Block | What it shows | Interaction |
 |---|---|---|
-| ① Model comparison | Which model predicts best, on random and scaffold splits? | Click a model to investigate it |
-| ② Headline numbers | How good is the selected model, compared with the ESOL equation? | Recomputed for the active group |
-| ③ Parity plot and error vs measured log S | How close are predictions, are they pulled toward the middle, and where is the ESOL equation wrong too? | Click a point to select a molecule; box/lasso-select points to make them the group |
-| ④ Which kinds of molecules are hard? | Overview of all characteristics (error in the easiest vs hardest group), grouped into familiarity, composition, polarity and size, plus a detail chart for one | Click an overview row for its detail; click a functional-group bar or box-select points to make a group |
-| ⑤ Individual molecules | What do the best and worst predictions look like? | Select a row; the detail shows the structure and the closest training molecule |
+| Model comparison | Which model predicts best, on random and scaffold splits? | Click a model to investigate it |
+| Headline numbers | How good is the selected model, compared with the ESOL equation? | Recomputed for the active group |
+| Parity plot and error vs measured log S | How close are predictions, are they pulled toward the middle, and where is the ESOL equation wrong too? | Click a point to select a molecule; box/lasso-select points to make them the group |
+| Which kinds of molecules are hard | Overview of all characteristics (error in the easiest vs hardest group), grouped into familiarity, composition, polarity and size, plus a detail chart for one | Click an overview row for its detail; click a functional-group bar or box-select points to make a group |
+| Individual molecules | What do the best and worst predictions look like? | Select a row; the detail shows the structure and the closest training molecule |
 
 All blocks share three selections: the model, one prediction and one group of predictions. The sidebar picks which molecules are judged (validation or test by default), the split type and, under *Run details*, the seed. Split type and seed default to **All**, which pools the matching runs into the overall picture; choosing one narrows every block, the model comparison included. Each chart has one reference line (overall RMSE); the residual plot shades the typical measurement noise (about 0.6 log S).
 

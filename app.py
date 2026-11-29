@@ -158,6 +158,8 @@ run = run.merge(molecules.drop(columns=["measured_log_s"]), on="record_id").rese
 run["row_key"] = run.split_type + "|" + run.seed.astype(str) + "|" + run.record_id.astype(str)
 run["run_label"] = run.split_type + " " + run.seed.astype(str)
 pooled = len(split_types) * len(seeds) > 1
+both_splits = len(split_types) > 1  # then trends are drawn per split type: random solid, scaffold dashed
+SPLIT_NOTE = " (solid: random split, dashed: scaffold split)" if both_splits else ""
 
 group_keys = group_members(run, state.group) if state.group else None
 if group_keys is not None and not group_keys:
@@ -181,17 +183,21 @@ st.markdown(status)
 # ---------- ① model comparison ----------
 
 st.subheader("① Which model predicts best?")
+metric = st.radio("Metric", ["RMSE", "MAE"], horizontal=True, label_visibility="collapsed",
+                  help="RMSE weighs large errors more; MAE is the average absolute error. Both in log S.")
 comparison_partition = partition if partition != "all" else default_partition
 part_runs = select_runs(runs[runs.partition == comparison_partition])
-summary = part_runs.groupby(["model", "split_type"]).rmse.agg(rmse_mean="mean", rmse_sd="std").reset_index()
-summary["rmse_sd"] = summary.rmse_sd.fillna(0)
+summary = (part_runs.groupby(["model", "split_type"])[metric.lower()]
+           .agg(value_mean="mean", value_sd="std").reset_index())
+summary["value_sd"] = summary.value_sd.fillna(0)
+score = rmse if metric == "RMSE" else (lambda e: float(np.mean(np.abs(e))))
 reference = {}
 for s in split_types:
     judged = predictions[(predictions.model == model) & (predictions.split_type == s)
                          & predictions.seed.isin(seeds) & (predictions.partition == comparison_partition)]
     judged = judged.merge(molecules[["record_id", "esol_prediction"]], on="record_id")
-    reference[s] = float(np.mean([rmse(g.esol_prediction - g.measured_log_s) for _, g in judged.groupby("seed")]))
-st.plotly_chart(charts.model_comparison(summary, model, reference, MODEL_LABELS, split_types),
+    reference[s] = float(np.mean([score(g.esol_prediction - g.measured_log_s) for _, g in judged.groupby("seed")]))
+st.plotly_chart(charts.model_comparison(summary, model, reference, MODEL_LABELS, split_types, metric),
                 key=chart_key("comparison"), on_select=on_model_click, selection_mode="points", width="stretch")
 
 model_runs = select_runs(runs[(runs.model == model) & (runs.partition == comparison_partition)])
@@ -203,7 +209,7 @@ epochs = (f"best epoch {first.best_epoch}" if len(model_runs) == 1 else
           f"best epoch {model_runs.best_epoch.min()}–{model_runs.best_epoch.max()} over {len(model_runs)} runs")
 spread = "mean ± sd over 3 seeds" if seed_choice == "all" else f"seed {seed_choice} only"
 st.markdown(f"**{MODEL_LABELS[model]}:** {chips} · {first.parameter_count / 1000:.0f}k parameters · {epochs}")
-st.caption(f"RMSE on {labels_for[comparison_partition].lower()} molecules, {spread}. "
+st.caption(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
            "Click a model to investigate it below.")
 
 # ---------- ② headline numbers ----------
@@ -256,10 +262,12 @@ with right:
     pulled = low_end["mean"] > 0 > high_end["mean"]
     st.markdown(f"**{'Predictions are pulled toward the middle: ' if pulled else ''}"
                 f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}**")
-    st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE), key=chart_key("residuals"),
+    st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
+                    key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
                     width="stretch")
-    st.caption(f"Teal: mean error per log S unit. Grey band: typical measurement noise (±{MEASUREMENT_NOISE}).")
+    st.caption(f"Teal: mean error per log S unit{SPLIT_NOTE}. Grey band: typical measurement noise "
+               f"(±{MEASUREMENT_NOISE}).")
 st.caption("On any scatter plot: click a point to inspect the molecule. To select a group, pick the box or lasso "
            "tool in the chart's toolbar (top right) and drag; the selection then filters the whole page.")
 
@@ -276,6 +284,11 @@ def characteristic_groups(frame: pd.DataFrame, column: str) -> pd.DataFrame:
     table = frame.assign(group=labels).groupby("group", observed=True)
     out = table.agg(molecules=("error", "size"), bias=("error", "mean")).reset_index()
     out["rmse"] = table.error.apply(rmse).values
+    if both_splits:  # same groups, RMSE per split type
+        for s in split_types:
+            part = frame.split_type == s
+            per = frame[part].assign(group=labels[part]).groupby("group", observed=False).error.apply(rmse)
+            out[f"rmse_{s}"] = per.reindex(out.group).values
     out["group"] = out.group.astype(str)
     return out
 
@@ -353,7 +366,8 @@ if OVERVIEW_STYLE == "trends":
     st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
                     on_select=on_overview_click, selection_mode="points", width="stretch")
     st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
-               "high values; flat line = hardly matters. Dashed: all molecules. Dot size: number of molecules. "
+               "high values; flat line = hardly matters. Dotted: all molecules. Dot size: number of molecules. "
+               + ("Solid line: random split, dashed line: scaffold split. " if both_splits else "") +
                "Click a panel's line for its detail below.")
     fg_col, detail_col = st.columns(2)
     with fg_col:

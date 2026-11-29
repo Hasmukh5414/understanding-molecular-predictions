@@ -28,6 +28,7 @@ TREND = "#00b894"  # teal: trend lines. Blue/orange/teal pass the palette valida
 ERROR_SCALE = [[0, "#cce3fd"], [0.5, "#338ced"], [1, "#0e3d7e"]]  # one-hue sequential ramp
 GRID = "rgba(128,128,128,0.15)"
 KEEP = dict(selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)))
+SPLIT_DASH = {"random": "solid", "scaffold": "dash"}  # split types are told apart by line style, not colour
 SPLIT_TITLES = {"random": "Random split", "scaffold": "Scaffold split (unseen ring cores)"}
 
 
@@ -82,25 +83,26 @@ def _points(fig: go.Figure, frame: pd.DataFrame, x: pd.Series, y: pd.Series, gro
 
 
 def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, float],
-                     labels: dict[str, str], split_types: list[str]) -> go.Figure:
-    """Dot + error bar (mean ± sd over the chosen seeds) per model, one panel per chosen split type."""
-    order = summary[summary.split_type == split_types[0]].sort_values("rmse_mean", ascending=False)["model"].tolist()
+                     labels: dict[str, str], split_types: list[str], metric: str = "RMSE") -> go.Figure:
+    """Dot + error bar (mean ± sd over the chosen seeds) per model, one panel per chosen split type.
+    summary has columns value_mean / value_sd for the chosen metric (RMSE or MAE)."""
+    order = summary[summary.split_type == split_types[0]].sort_values("value_mean", ascending=False)["model"].tolist()
     fig = make_subplots(rows=1, cols=len(split_types), shared_yaxes=True, horizontal_spacing=0.05,
                         subplot_titles=[SPLIT_TITLES[s] for s in split_types])
     for col, split_type in enumerate(split_types, 1):
         part = summary[summary.split_type == split_type].set_index("model").loc[order].reset_index()
         fig.add_trace(go.Scatter(
-            x=part["rmse_mean"], y=[labels[m] for m in part["model"]], mode="markers",
-            error_x=dict(type="data", array=part["rmse_sd"], color=GREY, thickness=1.5, width=0),
+            x=part["value_mean"], y=[labels[m] for m in part["model"]], mode="markers",
+            error_x=dict(type="data", array=part["value_sd"], color=GREY, thickness=1.5, width=0),
             marker=dict(size=[14 if m == selected else 10 for m in part["model"]],
                         color=[BLUE if m == selected else GREY for m in part["model"]],
                         line=dict(color="white", width=2)),
             customdata=part["model"], **KEEP,
-            hovertemplate="%{y}<br>RMSE %{x:.3f} ± %{error_x.array:.3f}<extra></extra>"), row=1, col=col)
+            hovertemplate="%{y}<br>" + metric + " %{x:.3f} ± %{error_x.array:.3f}<extra></extra>"), row=1, col=col)
         fig.add_vline(x=reference[split_type], line=dict(color=GREY, dash="dash", width=1.5), row=1, col=col)
         fig.add_annotation(x=reference[split_type], y=-0.6, text="ESOL equation", showarrow=False,
                            xanchor="right", yanchor="middle", font=dict(size=11, color=GREY), row=1, col=col)
-    fig.update_xaxes(title_text="RMSE (log S) — lower is better")
+    fig.update_xaxes(title_text=f"{metric} (log S) — lower is better")
     return _layout(fig, 300)
 
 
@@ -140,8 +142,10 @@ def error_vs_esol(points: pd.DataFrame, selected_key: str | None, group_keys: se
     return _layout(fig, 430)
 
 
-def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | None, noise: float) -> go.Figure:
-    """Signed error against measured log S, with the mean error per 1-log-unit bin as the trend.
+def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | None, noise: float,
+              by_split: bool = False) -> go.Figure:
+    """Signed error against measured log S, with the mean error per 1-log-unit bin as the trend
+    (with by_split: one trend per split type, random solid, scaffold dashed).
     Above zero: predicted too soluble. The grey band is the typical measurement noise."""
     lo, hi = float(points.measured_log_s.min()) - 0.3, float(points.measured_log_s.max()) + 0.3
     fig = go.Figure()
@@ -150,12 +154,16 @@ def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | 
     _points(fig, points, points.measured_log_s, points.error, group_keys,
             "%{customdata[1]}<br>measured %{x:.2f} · error %{y:+.2f}<extra></extra>")
     bins = pd.cut(points.measured_log_s, np.arange(np.floor(lo), np.ceil(hi) + 1, 1.0))
-    trend = points.groupby(bins, observed=True).agg(x=("measured_log_s", "median"), y=("error", "mean"),
-                                                    n=("error", "size"))
-    trend = trend[trend.n >= 5]
-    fig.add_trace(go.Scatter(x=trend.x, y=trend.y, mode="lines+markers", line=dict(color=TREND, width=2.5),
-                             marker=dict(size=7, color=TREND), customdata=trend.n,
-                             hovertemplate="mean error %{y:+.2f} (n=%{customdata})<extra>trend</extra>"))
+    lines = [(s, points.split_type == s) for s in SPLIT_DASH] if by_split else [("all", points.index == points.index)]
+    for name, mask in lines:
+        trend = points[mask].groupby(bins[mask], observed=True).agg(
+            x=("measured_log_s", "median"), y=("error", "mean"), n=("error", "size"))
+        trend = trend[trend.n >= 5]
+        fig.add_trace(go.Scatter(x=trend.x, y=trend.y, mode="lines+markers",
+                                 line=dict(color=TREND, width=2.5, dash=SPLIT_DASH.get(name, "solid")),
+                                 marker=dict(size=7, color=TREND), customdata=trend.n,
+                                 hovertemplate="mean error %{y:+.2f} (n=%{customdata})<extra>"
+                                               + ("trend" if name == "all" else name) + "</extra>"))
     if selected_key is not None and (points.row_key == selected_key).any():
         row = points[points.row_key == selected_key].iloc[0]
         _ring(fig, row.measured_log_s, row.error)
@@ -264,20 +272,25 @@ def characteristic_trends(panels: list[dict], selected: str, overall: float, col
     rows = -(-len(panels) // columns)
     fig = make_subplots(rows=rows, cols=columns, shared_yaxes=True, vertical_spacing=0.2, horizontal_spacing=0.025,
                         subplot_titles=[f"<b>{p['name']}</b>" if p["key"] == selected else p["name"] for p in panels])
-    top = max(float(p["groups"].rmse.max()) for p in panels)
+    top = max(float(p["groups"].filter(like="rmse").max().max()) for p in panels)
     for i, panel in enumerate(panels):
         row, col = i // columns + 1, i % columns + 1
         groups = panel["groups"]
         x = list(range(len(groups)))
         colour = BLUE if panel["key"] == selected else GREY
-        fig.add_trace(go.Scatter(
-            x=x, y=groups.rmse, mode="lines+markers", line=dict(color=colour, width=3 if colour == BLUE else 2),
-            marker=dict(size=[max(6, min(14, 4 + n ** 0.5 / 1.5)) for n in groups.molecules], color=colour,
-                        line=dict(color="white", width=1)),
-            customdata=[panel["key"]] * len(groups), text=groups.group.astype(str), meta=groups.molecules.tolist(),
-            **KEEP, hovertemplate=panel["name"] + " %{text}<br>RMSE %{y:.2f} · n=%{meta}<extra>click for detail</extra>"),
-            row=row, col=col)
-        fig.add_hline(y=overall, line=dict(color=GREY, dash="dash", width=1), row=row, col=col)
+        series = [(s, f"rmse_{s}") for s in SPLIT_DASH if f"rmse_{s}" in groups] or [("all", "rmse")]
+        for name, column in series:
+            label = "" if name == "all" else f" ({name})"
+            fig.add_trace(go.Scatter(
+                x=x, y=groups[column], mode="lines+markers",
+                line=dict(color=colour, width=3 if colour == BLUE else 2, dash=SPLIT_DASH.get(name, "solid")),
+                marker=dict(size=[max(6, min(14, 4 + n ** 0.5 / 1.5)) for n in groups.molecules], color=colour,
+                            line=dict(color="white", width=1)),
+                customdata=[panel["key"]] * len(groups), text=groups.group.astype(str), meta=groups.molecules.tolist(),
+                **KEEP, hovertemplate=panel["name"] + " %{text}" + label
+                                      + "<br>RMSE %{y:.2f} · n=%{meta}<extra>click for detail</extra>"),
+                row=row, col=col)
+        fig.add_hline(y=overall, line=dict(color=GREY, dash="dot", width=1), row=row, col=col)
         if panel["kind"] == "count":
             ticks = groups.group.astype(str).tolist()
         else:

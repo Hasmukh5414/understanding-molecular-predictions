@@ -16,10 +16,14 @@ MODEL_LABELS = {"gcn": "GCN", "graphsage": "GraphSAGE", "gat": "GAT", "gatv2": "
 PARTITION_LABELS = {"test": "Test", "validation": "Validation", "train": "Training"}
 
 # Characteristics offered in the "error by characteristic" chart: column -> (label, kind).
+# logP, molecular weight, aromatic proportion and rotatable bonds are the four ESOL-equation terms.
+# "groups" = functional groups; a molecule can belong to several (fg_<name> columns).
 CHARACTERISTICS = {
     "nearest_train_similarity": ("Similarity to closest training molecule", "quantile"),
-    "molecular_weight": ("Molecular weight (g/mol)", "quantile"),
+    "functional_groups": ("Functional groups", "groups"),
     "logp": ("logP (lipophilicity)", "quantile"),
+    "molecular_weight": ("Molecular weight (g/mol)", "quantile"),
+    "aromatic_fraction": ("Aromatic proportion (share of heavy atoms)", "quantile"),
     "polar_surface_area": ("Polar surface area (Å²)", "quantile"),
     "heavy_atoms": ("Heavy atoms", "quantile"),
     "rings": ("Rings", "count"),
@@ -27,6 +31,7 @@ CHARACTERISTICS = {
     "hbond_donors": ("H-bond donors", "count"),
     "halogens": ("Halogen atoms", "count"),
 }
+MEASUREMENT_NOISE = 0.6  # typical experimental uncertainty of aqueous solubility, log S units (0.5-0.7)
 SOLUBILITY_BANDS = [(-np.inf, -6), (-6, -4), (-4, -2), (-2, 0), (0, np.inf)]
 
 

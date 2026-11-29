@@ -19,11 +19,11 @@ The app looks for a data bundle in `../esol-gnn/results/<experiment>/dashboard/`
 |---|---|---|
 | ① Model comparison | Which model predicts best, on random and scaffold splits? | Click a model to investigate it |
 | ② Headline numbers | How good is the selected model, compared with the ESOL equation? | Recomputed for the active group |
-| ③ Parity plot and solubility bands | How close are predictions, and at which solubilities do errors grow? | Click a point to select a molecule; click a band to focus on that group |
-| ④ Error by characteristic | Which kinds of molecules are hard (size, logP, rings, similarity to training…)? | Pick a characteristic; click a bar to focus on that group |
+| ③ Parity plot and solubility bands | How close are predictions, at which solubilities do errors grow, and where is the ESOL equation wrong too? | Click a point to select a molecule; click a band to focus on that group |
+| ④ Error by characteristic | Which kinds of molecules are hard (similarity to training, functional groups, the four ESOL-equation terms, rings…)? | Pick a characteristic; click a bar to focus on that group |
 | ⑤ Individual molecules | What do the best and worst predictions look like? | Select a row; the detail shows the structure and the closest training molecule |
 
-All blocks share three selections: the model, one molecule and one molecule group. The sidebar picks which molecules are judged (validation or test by default), the split type and the seed.
+All blocks share three selections: the model, one prediction and one molecule group. The sidebar picks which molecules are judged (validation or test by default), the split type and the seed. Split type and seed default to **All**, which pools the matching runs into the overall picture; choosing one narrows every block, the model comparison included. Bar charts show the overall RMSE and the typical measurement noise (about 0.6 log S) as reference lines, and the mean error direction under each bar.
 
 ## Data bundle
 

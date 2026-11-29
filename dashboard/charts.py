@@ -26,13 +26,16 @@ def _layout(fig: go.Figure, height: int) -> go.Figure:
     return fig
 
 
+SPLIT_TITLES = {"random": "Random split", "scaffold": "Scaffold split (unseen ring cores)"}
+
+
 def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, float],
-                     labels: dict[str, str]) -> go.Figure:
-    """Dot + error bar (mean ± sd over 3 seeds) per model, one panel per split type."""
-    split_types = ["random", "scaffold"]
-    order = (summary[summary.split_type == "random"].sort_values("rmse_mean", ascending=False)["model"].tolist())
-    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.04,
-                        subplot_titles=["Random split", "Scaffold split (unseen ring cores)"])
+                     labels: dict[str, str], split_types: list[str]) -> go.Figure:
+    """Dot + error bar (mean ± sd over the chosen seeds) per model, one panel per chosen split type.
+    Models are sorted by the first panel, best at the top."""
+    order = (summary[summary.split_type == split_types[0]].sort_values("rmse_mean", ascending=False)["model"].tolist())
+    fig = make_subplots(rows=1, cols=len(split_types), shared_yaxes=True, horizontal_spacing=0.04,
+                        subplot_titles=[SPLIT_TITLES[s] for s in split_types])
     for col, split_type in enumerate(split_types, 1):
         part = summary[summary.split_type == split_type].set_index("model").loc[order].reset_index()
         colours = [BLUE if m == selected else GREY for m in part["model"]]
@@ -52,7 +55,7 @@ def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, 
     return _layout(fig, 300)
 
 
-def parity(points: pd.DataFrame, selected_id: int | None, group_ids: set | None) -> go.Figure:
+def parity(points: pd.DataFrame, selected_key: str | None, group_keys: set | None) -> go.Figure:
     lo = float(min(points.measured_log_s.min(), points.predicted_log_s.min())) - 0.5
     hi = float(max(points.measured_log_s.max(), points.predicted_log_s.max())) + 0.5
     fig = go.Figure()
@@ -60,7 +63,7 @@ def parity(points: pd.DataFrame, selected_id: int | None, group_ids: set | None)
                              fillcolor="rgba(156,156,156,0.12)", line=dict(width=0), hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=[lo, hi], y=[lo, hi], mode="lines", line=dict(color=GREY, dash="dash", width=1),
                              hoverinfo="skip"))
-    in_group = points.record_id.isin(group_ids) if group_ids is not None else pd.Series(True, index=points.index)
+    in_group = points.row_key.isin(group_keys) if group_keys is not None else pd.Series(True, index=points.index)
     for mask, opacity in ((~in_group, 0.15), (in_group, 0.9)):
         part = points[mask]
         if part.empty:
@@ -71,11 +74,11 @@ def parity(points: pd.DataFrame, selected_id: int | None, group_ids: set | None)
                         cmax=float(points.abs_error.quantile(0.98)), opacity=opacity,
                         line=dict(color="white", width=0.5),
                         colorbar=dict(title="|error|", thickness=10, len=0.6) if opacity > 0.5 else None),
-            customdata=np.stack([part.record_id, part.compound_id], axis=1),
+            customdata=np.stack([part.row_key, part.compound_id], axis=1),
             selected=dict(marker=dict(opacity=opacity)), unselected=dict(marker=dict(opacity=opacity)),
             hovertemplate="%{customdata[1]}<br>measured %{x:.2f} · predicted %{y:.2f}<extra></extra>"))
-    if selected_id is not None and (points.record_id == selected_id).any():
-        row = points[points.record_id == selected_id].iloc[0]
+    if selected_key is not None and (points.row_key == selected_key).any():
+        row = points[points.row_key == selected_key].iloc[0]
         fig.add_trace(go.Scatter(x=[row.measured_log_s], y=[row.predicted_log_s], mode="markers",
                                  marker=dict(size=18, color="rgba(0,0,0,0)", line=dict(color=INK, width=2.5)),
                                  hoverinfo="skip"))
@@ -86,21 +89,58 @@ def parity(points: pd.DataFrame, selected_id: int | None, group_ids: set | None)
 
 
 def group_errors(groups: pd.DataFrame, overall: float, active: str | None, marked: str | None,
-                 x_title: str) -> go.Figure:
-    """RMSE per molecule group with the overall RMSE as a reference line and n under each bar."""
+                 x_title: str, noise: float = 0.6) -> go.Figure:
+    """RMSE per molecule group, with the overall RMSE and the measurement-noise level as references.
+    Bar labels: group size and mean error direction (↑ predicted too soluble, ↓ too insoluble)."""
     colours = [BLUE if g == active else (BLUE if active is None else BLUE_LIGHT) for g in groups["group"]]
-    outline = [INK if g == marked else "rgba(0,0,0,0)" for g in groups["group"]]
+    marked = {marked} if isinstance(marked, str) else (marked or set())
+    outline = [INK if str(g) in marked else "rgba(0,0,0,0)" for g in groups["group"]]
     fig = go.Figure(go.Bar(
         x=groups["group"].astype(str), y=groups["rmse"], marker=dict(color=colours, line=dict(color=outline, width=2.5)),
-        text=[f"n={n}" for n in groups["molecules"]], textposition="outside", textfont=dict(size=11, color=GREY),
+        text=[f"n={n}<br>{'↑' if b > 0 else '↓'}{abs(b):.2f}" for n, b in zip(groups["molecules"], groups["bias"])],
+        textposition="outside", textfont=dict(size=11, color=GREY),
         customdata=groups["group"].astype(str),
         selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)),
-        hovertemplate="%{x}<br>RMSE %{y:.2f} · %{text}<br>mean error %{meta:+.2f}<extra></extra>",
+        hovertemplate="%{x}<br>RMSE %{y:.2f}<br>mean error %{meta:+.2f} (+ = predicted too soluble)<extra></extra>",
         meta=groups["bias"].round(2).tolist()))
     fig.add_hline(y=overall, line=dict(color=GREY, dash="dash", width=1.5),
                   annotation_text=f"all molecules {overall:.2f}", annotation_position="top left",
                   annotation_font=dict(size=11, color=GREY))
+    fig.add_hline(y=noise, line=dict(color=GREY_LIGHT, dash="dot", width=1.5),
+                  annotation_text=f"measurement noise ≈{noise:.1f}", annotation_position="bottom right",
+                  annotation_font=dict(size=10, color=GREY))
     fig.update_yaxes(title_text="RMSE (log S)", rangemode="tozero", showgrid=True,
-                     gridcolor="rgba(128,128,128,0.15)", range=[0, max(groups["rmse"].max(), overall) * 1.25])
+                     gridcolor="rgba(128,128,128,0.15)", range=[0, max(groups["rmse"].max(), overall) * 1.35])
     fig.update_xaxes(title_text=x_title, showgrid=False, type="category")
     return _layout(fig, 320)
+
+
+def error_vs_esol(points: pd.DataFrame, selected_key: str | None, group_keys: set | None) -> go.Figure:
+    """GNN error against ESOL-equation error. Top-right/bottom-left corners: both wrong in the same
+    direction, which points at the measurement or a genuinely hard molecule rather than the GNN."""
+    esol_error = points.esol_prediction - points.measured_log_s
+    limit = float(max(esol_error.abs().max(), points.error.abs().max())) + 0.3
+    fig = go.Figure()
+    for value in (-0.5, 0.5):
+        fig.add_vline(x=value, line=dict(color=GREY_LIGHT, width=1))
+        fig.add_hline(y=value, line=dict(color=GREY_LIGHT, width=1))
+    in_group = points.row_key.isin(group_keys) if group_keys is not None else pd.Series(True, index=points.index)
+    for mask, opacity in ((~in_group, 0.15), (in_group, 0.9)):
+        part = points[mask]
+        if part.empty:
+            continue
+        fig.add_trace(go.Scatter(
+            x=esol_error[mask], y=part.error, mode="markers",
+            marker=dict(size=8, color=BLUE, opacity=opacity, line=dict(color="white", width=0.5)),
+            customdata=np.stack([part.row_key, part.compound_id], axis=1),
+            selected=dict(marker=dict(opacity=opacity)), unselected=dict(marker=dict(opacity=opacity)),
+            hovertemplate="%{customdata[1]}<br>ESOL equation error %{x:+.2f} · GNN error %{y:+.2f}<extra></extra>"))
+    if selected_key is not None and (points.row_key == selected_key).any():
+        row = points[points.row_key == selected_key].iloc[0]
+        fig.add_trace(go.Scatter(x=[row.esol_prediction - row.measured_log_s], y=[row.error], mode="markers",
+                                 marker=dict(size=18, color="rgba(0,0,0,0)", line=dict(color=INK, width=2.5)),
+                                 hoverinfo="skip"))
+    fig.update_xaxes(title_text="ESOL equation error (log S)", range=[-limit, limit])
+    fig.update_yaxes(title_text="GNN error (log S)", range=[-limit, limit], showgrid=True,
+                     gridcolor="rgba(128,128,128,0.15)", scaleanchor="x")
+    return _layout(fig, 420)

@@ -224,10 +224,11 @@ if bundle["history"] is not None:
                 + (f"{model_runs.best_epoch.min()}–{model_runs.best_epoch.max()}" if len(model_runs) > 1
                    else f"{first.best_epoch}"))
     st.plotly_chart(charts.training_curves(curves, best_epochs, split_types), key=chart_key("curves"), width="stretch")
-    st.caption("Lines: mean over the selected seeds still training at that epoch; band: lowest to highest seed. "
-               "Each run kept its best epoch "
-               f"and stopped {TRAINING_PATIENCE} epochs later without improving. The training line is measured "
-               "during training with dropout on, so it reads higher than the kept checkpoint's training RMSE above.")
+    st.caption("Each run is trained until its validation error has not improved for "
+               f"{TRAINING_PATIENCE} epochs; the epoch with the lowest validation error is kept (▼ and dotted line, "
+               "one per run, so 3 per panel when all seeds are shown). Lines: mean over the seeds still training; "
+               "band: lowest to highest seed. Pick one seed in the sidebar to see a single run. The training line is "
+               "measured during training with dropout on, so it reads higher than the training RMSE above.")
 
 # ---------- ② headline numbers ----------
 

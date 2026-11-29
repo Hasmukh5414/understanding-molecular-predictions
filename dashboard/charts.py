@@ -130,14 +130,28 @@ def training_curves(history: pd.DataFrame, best: dict, split_types: list[str]) -
                                      name=name, legendgroup=name, showlegend=col == 1,
                                      hovertemplate=f"{name}<br>epoch %{{x}} · RMSE %{{y:.2f}}<extra></extra>"),
                           row=1, col=col)
+        # The kept checkpoint of each run: a vertical line at its best epoch (lowest validation RMSE of that run).
+        # With one run, the epochs after it (no improvement until early stopping) are shaded and labelled.
         kept = [(seed, best[(split_type, seed)]) for seed in sorted(part.seed.unique())]
         values = [float(part[(part.seed == seed) & (part.epoch == epoch)].validation_rmse.iloc[0]) for seed, epoch in kept]
-        fig.add_trace(go.Scatter(x=[e for _, e in kept], y=values, mode="markers", name="Kept checkpoint (best epoch)",
-                                 legendgroup="kept", showlegend=col == 1,
-                                 marker=dict(size=9, color=BLUE, line=dict(color="white", width=1.5)),
-                                 customdata=[seed for seed, _ in kept],
-                                 hovertemplate="seed %{customdata}: best epoch %{x} · validation RMSE %{y:.2f}"
-                                               "<extra></extra>"), row=1, col=col)
+        xref = "x" if col == 1 else f"x{col}"
+        for (seed, epoch), value in zip(kept, values):
+            fig.add_vline(x=epoch, line=dict(color=BLUE, dash="dot", width=1.5), row=1, col=col)
+        fig.add_trace(go.Scatter(x=[e for _, e in kept], y=[1.42] * len(kept), mode="markers",
+                                 name="Kept checkpoint = best validation epoch", legendgroup="kept",
+                                 showlegend=col == 1, marker=dict(symbol="triangle-down", size=11, color=BLUE),
+                                 customdata=np.stack([[s for s, _ in kept], values], axis=1),
+                                 hovertemplate="seed %{customdata[0]}: kept epoch %{x}<br>validation RMSE "
+                                               "%{customdata[1]:.2f}<extra></extra>"), row=1, col=col)
+        if len(kept) == 1:
+            (seed, epoch), value = kept[0], values[0]
+            last = int(part.epoch.max())
+            fig.add_vrect(x0=epoch, x1=last, fillcolor="rgba(156,156,156,0.12)", line_width=0, row=1, col=col)
+            fig.add_annotation(x=epoch, y=1.3, xref=xref, yref="y", text=f"kept: epoch {epoch}<br>validation {value:.2f}",
+                               showarrow=False, xanchor="right", align="right", xshift=-6, font=dict(size=11, color=BLUE))
+            fig.add_annotation(x=(epoch + last) / 2, y=1.3, xref=xref, yref="y",
+                               text=f"{last - epoch} epochs without<br>improvement → stop", showarrow=False,
+                               font=dict(size=11, color=GREY))
     fig.update_xaxes(title_text="Epoch", showgrid=False)
     fig.update_yaxes(range=[0, 1.5], showgrid=True, gridcolor=GRID)
     fig.update_yaxes(title_text="RMSE (log S)", col=1)

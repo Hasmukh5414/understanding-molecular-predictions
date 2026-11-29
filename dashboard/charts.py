@@ -1,4 +1,5 @@
 """Plotly figures. Colour rules: blue = the selected thing, grey = everything else / references.
+Plotly's own click-dimming is switched off (selected/unselected opacity); the app draws selection itself.
 
 Every figure carries `customdata` so a click can be turned back into a model,
 a molecule or a molecule group.
@@ -41,6 +42,7 @@ def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, 
             marker=dict(size=[14 if m == selected else 10 for m in part["model"]], color=colours,
                         line=dict(color="white", width=2)),
             customdata=part["model"],
+            selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)),
             hovertemplate="%{y}<br>RMSE %{x:.3f} ± %{error_x.array:.3f} (3 seeds)<extra></extra>"),
             row=1, col=col)
         fig.add_vline(x=reference[split_type], line=dict(color=GREY, dash="dash", width=1.5), row=1, col=col)
@@ -70,6 +72,7 @@ def parity(points: pd.DataFrame, selected_id: int | None, group_ids: set | None)
                         line=dict(color="white", width=0.5),
                         colorbar=dict(title="|error|", thickness=10, len=0.6) if opacity > 0.5 else None),
             customdata=np.stack([part.record_id, part.compound_id], axis=1),
+            selected=dict(marker=dict(opacity=opacity)), unselected=dict(marker=dict(opacity=opacity)),
             hovertemplate="%{customdata[1]}<br>measured %{x:.2f} · predicted %{y:.2f}<extra></extra>"))
     if selected_id is not None and (points.record_id == selected_id).any():
         row = points[points.record_id == selected_id].iloc[0]
@@ -91,6 +94,7 @@ def group_errors(groups: pd.DataFrame, overall: float, active: str | None, marke
         x=groups["group"].astype(str), y=groups["rmse"], marker=dict(color=colours, line=dict(color=outline, width=2.5)),
         text=[f"n={n}" for n in groups["molecules"]], textposition="outside", textfont=dict(size=11, color=GREY),
         customdata=groups["group"].astype(str),
+        selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)),
         hovertemplate="%{x}<br>RMSE %{y:.2f} · %{text}<br>mean error %{meta:+.2f}<extra></extra>",
         meta=groups["bias"].round(2).tolist()))
     fig.add_hline(y=overall, line=dict(color=GREY, dash="dash", width=1.5),

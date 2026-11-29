@@ -4,8 +4,10 @@ Each chart type matches its question:
   model_comparison          dot + error bar      compare a few summary numbers with their spread
   parity, error_vs_esol     scatter              every prediction; click one molecule
   residuals                 scatter + trend      signed error against measured log S (direction visible)
-  characteristic_heatmap    heatmap              every ordered characteristic at once: RMSE per group, low → high
-  functional_group_effect   dumbbell             RMSE without vs with each functional group
+  characteristic_overview   dumbbell             all characteristics at once: error in easiest vs hardest group
+  numeric_detail            scatter + trend      error against a continuous characteristic
+  count_detail              box + points         error per count (rings, bonds...)
+  functional_groups         horizontal bars      error per functional group, sorted
 
 Every figure carries `customdata` so a click or a box/lasso selection can be turned back into
 a model, a prediction (row_key) or a characteristic. Plotly's own selection dimming is switched
@@ -166,62 +168,123 @@ def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | 
     return _layout(fig, 430)
 
 
-def characteristic_heatmap(panels: list[dict], active: tuple | None) -> go.Figure:
-    """One row per characteristic, its groups from low to high values left to right; colour and text = RMSE.
-    Rows are sorted by how much the error changes across the row, so the characteristics that matter are on top.
-    A transparent scatter on top of the cells makes them clickable (Streamlit cannot select heatmap cells)."""
-    columns = max(len(p["groups"]) for p in panels)
-    names = [p["name"] for p in panels]
-    z = [[None] * columns for _ in panels]
-    text = [[""] * columns for _ in panels]
-    xs, ys, keys, hover = [], [], [], []
-    for r, panel in enumerate(panels):
-        for c, g in enumerate(panel["groups"].itertuples()):
-            z[r][c] = g.rmse
-            text[r][c] = f"{g.group}<br><b>{g.rmse:.2f}</b>"
-            xs.append(c); ys.append(panel["name"]); keys.append([panel["key"], str(g.group)])
-            hover.append(f"{panel['name']} {g.group}<br>RMSE {g.rmse:.2f} · n={g.molecules}"
-                         f"<br>mean error {g.bias:+.2f} ({'too soluble' if g.bias > 0 else 'too insoluble'})")
-    fig = go.Figure(go.Heatmap(z=z, x=list(range(columns)), y=names, text=text, texttemplate="%{text}",
-                               textfont=dict(size=11), colorscale=ERROR_SCALE, hoverinfo="skip", xgap=2, ygap=2,
-                               colorbar=dict(title="RMSE", thickness=10, len=0.6)))
-    fig.add_trace(go.Scatter(x=xs, y=ys, mode="markers", marker=dict(size=30, opacity=0.001, color=INK),
-                             customdata=keys, text=hover, hovertemplate="%{text}<extra>click to make it the group</extra>",
-                             **KEEP))
-    for r, panel in enumerate(panels):
-        fig.add_annotation(x=columns - 0.45, y=panel["name"], text=f"Δ {panel['range']:.2f}", showarrow=False,
-                           xanchor="left", font=dict(size=11, color=GREY))
-    if active is not None:
-        for r, panel in enumerate(panels):
-            labels = panel["groups"].group.astype(str).tolist()
-            if panel["key"] == active[0] and active[1] in labels:
-                c = labels.index(active[1])
-                for colour, width in ((INK, 5), ("white", 2)):
-                    fig.add_shape(type="rect", x0=c - 0.5, x1=c + 0.5, y0=r - 0.5, y1=r + 0.5,
-                                  line=dict(color=colour, width=width))
-    fig.update_xaxes(tickmode="array", tickvals=[0, columns - 1], ticktext=["low values", "high values"],
-                     range=[-0.5, columns + 0.1], showgrid=False, side="top")
-    fig.update_yaxes(autorange="reversed", tickfont=dict(size=12))
-    return _layout(fig, 46 * len(panels) + 70)
-
-
-def functional_group_effect(groups: pd.DataFrame, active: str | None) -> go.Figure:
-    """Dumbbell per functional group: RMSE of molecules without it (○) and with it (●).
-    Sorted so the groups that make prediction harder are on top."""
-    groups = groups.sort_values("difference")  # plotly draws the first category at the bottom
-    labels = [f"{g}  <span style='color:{GREY}'>n={n}</span>" for g, n in zip(groups.group, groups.molecules)]
-    colour = [BLUE if active in (None, g) else BLUE_LIGHT for g in groups.group]
+def characteristic_overview(rows: pd.DataFrame, selected: str, overall: float) -> go.Figure:
+    """Dumbbell per characteristic: RMSE in its easiest (○) and hardest (●) group. Long = it matters."""
+    rows = rows.iloc[::-1]  # plotly draws the first category at the bottom
     fig = go.Figure()
-    for label, row, c in zip(labels, groups.itertuples(), colour):
-        fig.add_trace(go.Scatter(x=[row.rmse_without, row.rmse], y=[label, label], mode="lines", hoverinfo="skip",
-                                 line=dict(color=c, width=4 if row.group == active else 2)))
-    fig.add_trace(go.Scatter(x=groups.rmse_without, y=labels, mode="markers", hoverinfo="skip",
-                             marker=dict(size=10, symbol="circle-open", color=GREY, line=dict(width=2))))
-    fig.add_trace(go.Scatter(
-        x=groups.rmse, y=labels, mode="markers", marker=dict(size=12, color=colour, line=dict(color="white", width=1)),
-        customdata=groups.group, text=groups.description, meta=groups.rmse_without.round(2).tolist(), **KEEP,
-        hovertemplate="<b>%{customdata}</b>: %{text}<br>RMSE with it %{x:.2f}, without it %{meta:.2f}"
-                      "<extra>click to make it the group</extra>"))
-    fig.update_xaxes(title_text="RMSE: without the group ○ → with it ●")
+    for row in rows.itertuples():
+        colour = BLUE if row.key == selected else GREY
+        fig.add_trace(go.Scatter(x=[row.low, row.high], y=[row.label, row.label], mode="lines",
+                                 line=dict(color=colour, width=4 if row.key == selected else 2), hoverinfo="skip"))
+    for end, label_col in (("low", "low_group"), ("high", "high_group")):
+        fig.add_trace(go.Scatter(
+            x=rows[end], y=rows.label, mode="markers+text" if end == "high" else "markers",
+            text=rows[label_col], textposition="middle right", textfont=dict(size=11, color=GREY),
+            marker=dict(size=11, color=[BLUE if k == selected else GREY for k in rows.key],
+                        symbol="circle-open" if end == "low" else "circle", line=dict(width=2)),
+            customdata=rows.key, **KEEP,
+            hovertemplate="%{y}<br>" + ("easiest" if end == "low" else "hardest")
+                          + " group %{text}: RMSE %{x:.2f}<extra>click for detail</extra>"))
+    _reference_line(fig, overall, f"all molecules {overall:.2f}")
+    span = float(rows.high.max() - rows.low.min())
+    fig.update_xaxes(title_text="RMSE: easiest ○ → hardest ● group",
+                     range=[rows.low.min() - span * 0.08, rows.high.max() + span * 0.55])
     fig.update_yaxes(type="category", tickfont=dict(size=12))
-    return _layout(fig, 30 * len(groups) + 90)
+    return _layout(fig, 32 * len(rows) + 90)
+
+
+def numeric_detail(points: pd.DataFrame, column: str, title: str, selected_key: str | None,
+                   group_keys: set | None, overall: float) -> go.Figure:
+    """Absolute error against a continuous characteristic, with RMSE per quintile as the trend."""
+    fig = go.Figure()
+    _points(fig, points, points[column], points.abs_error, group_keys,
+            "%{customdata[1]}<br>" + title + " %{x:.2f} · |error| %{y:.2f}<extra></extra>")
+    quintiles = pd.qcut(points[column], 5, duplicates="drop")
+    trend = points.groupby(quintiles, observed=True).agg(x=(column, "median"), rmse=("error", rmse))
+    fig.add_trace(go.Scatter(x=trend.x, y=trend.rmse, mode="lines+markers", line=dict(color=TREND, width=2.5),
+                             marker=dict(size=7, color=TREND), hovertemplate="RMSE %{y:.2f}<extra>trend</extra>"))
+    _reference_line(fig, overall, f"all molecules {overall:.2f}", axis="y")
+    if selected_key is not None and (points.row_key == selected_key).any():
+        row = points[points.row_key == selected_key].iloc[0]
+        _ring(fig, row[column], row.abs_error)
+    fig.update_xaxes(title_text=title)
+    fig.update_yaxes(title_text="Absolute error (log S)", showgrid=True, gridcolor=GRID, rangemode="tozero")
+    return _layout(fig, 380)
+
+
+def count_detail(points: pd.DataFrame, labels: pd.Series, order: list[str], title: str, selected_key: str | None,
+                 group_keys: set | None, overall: float) -> go.Figure:
+    """Absolute error per count category: box for the spread, jittered points for single molecules,
+    RMSE per category as the trend."""
+    fig = go.Figure()
+    counts = labels.value_counts()
+    for i, group in enumerate(order):
+        values = points.abs_error[labels == group]
+        fig.add_trace(go.Box(x=[i] * len(values), y=values, boxpoints=False, fillcolor="rgba(0,0,0,0)",
+                             line=dict(color=GREY, width=1.5), hoverinfo="skip", width=0.55))
+    jitter = pd.Series(np.random.default_rng(0).uniform(-0.2, 0.2, len(points)), index=points.index)
+    position = labels.map({g: i for i, g in enumerate(order)}).astype(float) + jitter
+    _points(fig, points, position, points.abs_error, group_keys, "%{customdata[1]}<br>|error| %{y:.2f}<extra></extra>")
+    per_group = [rmse(points.error[labels == g]) for g in order]
+    fig.add_trace(go.Scatter(x=list(range(len(order))), y=per_group, mode="lines+markers",
+                             line=dict(color=TREND, width=2.5), marker=dict(size=7, color=TREND),
+                             hovertemplate="RMSE %{y:.2f}<extra>trend</extra>"))
+    _reference_line(fig, overall, f"all molecules {overall:.2f}", axis="y")
+    if selected_key is not None and (points.row_key == selected_key).any():
+        index = points.index[points.row_key == selected_key][0]
+        _ring(fig, float(position[index]), float(points.abs_error[index]))
+    fig.update_xaxes(title_text=title, tickmode="array", tickvals=list(range(len(order))),
+                     ticktext=[f"{g}<br><span style='color:{GREY}'>n={counts.get(g, 0)}</span>" for g in order],
+                     range=[-0.6, len(order) - 0.4], showgrid=False)
+    fig.update_yaxes(title_text="Absolute error (log S)", showgrid=True, gridcolor=GRID, rangemode="tozero")
+    return _layout(fig, 380)
+
+
+def functional_groups(groups: pd.DataFrame, overall: float, active: str | None, marked: set) -> go.Figure:
+    """Horizontal bars, hardest group on top; n in the label, no text on the bars."""
+    groups = groups.sort_values("rmse")
+    labels = [f"{g}  <span style='color:{GREY}'>n={n}</span>" for g, n in zip(groups.group, groups.molecules)]
+    colours = [BLUE if (active is None or g == active) else BLUE_LIGHT for g in groups.group]
+    outline = [SELECTED if g in marked else "rgba(0,0,0,0)" for g in groups.group]
+    fig = go.Figure(go.Bar(
+        y=labels, x=groups.rmse, orientation="h", marker=dict(color=colours, line=dict(color=outline, width=3)),
+        customdata=groups.group, **KEEP, meta=groups.bias.round(2).tolist(),
+        hovertemplate="%{customdata}: RMSE %{x:.2f}<br>mean error %{meta:+.2f} (+ = predicted too soluble)"
+                      "<extra>click to focus</extra>"))
+    _reference_line(fig, overall, f"all molecules {overall:.2f}")
+    fig.update_xaxes(title_text="RMSE (log S)", rangemode="tozero")
+    fig.update_yaxes(type="category")
+    return _layout(fig, 28 * len(groups) + 90)
+
+
+def characteristic_trends(panels: list[dict], selected: str, overall: float, columns: int = 5) -> go.Figure:
+    """Small multiples: RMSE per group (low → high) for each ordered characteristic, all on the same axes.
+    A rising line means error grows with that characteristic; a flat line means it hardly matters.
+    Kept next to characteristic_overview (the dumbbell) so either can be used."""
+    rows = -(-len(panels) // columns)
+    fig = make_subplots(rows=rows, cols=columns, shared_yaxes=True, vertical_spacing=0.2, horizontal_spacing=0.025,
+                        subplot_titles=[f"<b>{p['name']}</b>" if p["key"] == selected else p["name"] for p in panels])
+    top = max(float(p["groups"].rmse.max()) for p in panels)
+    for i, panel in enumerate(panels):
+        row, col = i // columns + 1, i % columns + 1
+        groups = panel["groups"]
+        x = list(range(len(groups)))
+        colour = BLUE if panel["key"] == selected else GREY
+        fig.add_trace(go.Scatter(
+            x=x, y=groups.rmse, mode="lines+markers", line=dict(color=colour, width=3 if colour == BLUE else 2),
+            marker=dict(size=[max(6, min(14, 4 + n ** 0.5 / 1.5)) for n in groups.molecules], color=colour,
+                        line=dict(color="white", width=1)),
+            customdata=[panel["key"]] * len(groups), text=groups.group.astype(str), meta=groups.molecules.tolist(),
+            **KEEP, hovertemplate=panel["name"] + " %{text}<br>RMSE %{y:.2f} · n=%{meta}<extra>click for detail</extra>"),
+            row=row, col=col)
+        fig.add_hline(y=overall, line=dict(color=GREY, dash="dash", width=1), row=row, col=col)
+        if panel["kind"] == "count":
+            ticks = groups.group.astype(str).tolist()
+        else:
+            ticks = ["low"] + [""] * (len(groups) - 2) + ["high"]
+        fig.update_xaxes(tickmode="array", tickvals=x, ticktext=ticks, range=[-0.4, len(groups) - 0.6],
+                         showgrid=False, tickfont=dict(size=10), row=row, col=col)
+    fig.update_yaxes(range=[0, top * 1.12], showgrid=True, gridcolor=GRID, tickfont=dict(size=10))
+    fig.update_yaxes(title_text="RMSE", col=1)
+    fig.update_annotations(font_size=12)
+    return _layout(fig, 230 * rows + 40)

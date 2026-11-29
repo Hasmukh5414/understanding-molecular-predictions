@@ -39,14 +39,6 @@ SHORT_NAMES = {"nearest_train_similarity": "Similarity to training", "functional
                "hbond_donors": "H-bond donors", "aromatic_fraction": "Aromatic proportion",
                "molecular_weight": "Molecular weight", "heavy_atoms": "Heavy atoms", "rings": "Rings",
                "rotatable_bonds": "Rotatable bonds"}
-# What each functional-group flag means (shown on hover). A molecule can have several.
-FUNCTIONAL_GROUPS = {
-    "hydroxyl": "–OH on carbon (alcohols, phenols)", "carboxylic acid": "–C(=O)OH",
-    "ester": "–C(=O)O–C", "ketone or aldehyde": "C=O between carbons or at a chain end",
-    "ether": "C–O–C", "amine": "nitrogen bonded to H or C (not an amide)", "amide": "–C(=O)N–",
-    "nitro": "–NO₂", "nitrile": "–C≡N", "halogen": "F, Cl, Br or I", "sulfur": "any sulfur atom",
-    "phosphorus": "any phosphorus atom (mostly organophosphate pesticides)", "aromatic ring": "benzene-like ring",
-}
 MEASUREMENT_NOISE = 0.6  # typical experimental uncertainty of aqueous solubility, log S units (0.5-0.7)
 
 

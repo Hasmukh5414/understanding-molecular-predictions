@@ -1,0 +1,1129 @@
+record_id,compound_id,canonical_smiles,group,split
+1,Amigdalin,N#CC(OC1OC(COC2OC(CO)C(O)C(O)C2O)C(O)C(O)C1O)c1ccccc1,c1ccc(COC2CCCC(COC3CCCCO3)O2)cc1,train
+2,Fenfuram,Cc1occc1C(=O)Nc1ccccc1,O=C(Nc1ccccc1)c1ccoc1,train
+3,citral,CC(C)=CCCC(C)=CC=O,acyclic:CC(C)=CCCC(C)=CC=O,train
+4,Picene,c1ccc2c(c1)ccc1c2ccc2c3ccccc3ccc21,c1ccc2c(c1)ccc1c2ccc2c3ccccc3ccc21,train
+5,Thiophene,c1ccsc1,c1ccsc1,train
+6,benzothiazole,c1ccc2scnc2c1,c1ccc2scnc2c1,train
+7,"2,2,4,6,6'-PCB",Clc1cc(Cl)c(-c2c(Cl)cccc2Cl)c(Cl)c1,c1ccc(-c2ccccc2)cc1,train
+8,Estradiol,CC12CCC3c4ccc(O)cc4CCC3C1CCC2O,c1ccc2c(c1)CCC1C2CCC2CCCC21,train
+9,Dieldrin,ClC1=C(Cl)C2(Cl)C3C4CC(C5OC45)C3C1(Cl)C2(Cl)Cl,C1=CC2CC1C1C3CC(C4OC34)C21,train
+10,Rotenone,C=C(C)C1Cc2c(ccc3c2OC2COc4cc(OC)c(OC)cc4C2C3=O)O1,O=C1c2ccc3c(c2OC2COc4ccccc4C12)CCO3,train
+11,2-pyrrolidone,O=C1CCCN1,O=C1CCCN1,train
+12,2-Chloronapthalene,Clc1ccc2ccccc2c1,c1ccc2ccccc2c1,train
+13,1-Pentene ,C=CCCC,acyclic:C=CCCC,train
+14,Primidone,CCC1(c2ccccc2)C(=O)NCNC1=O,O=C1NCNC(=O)C1c1ccccc1,train
+15,Tetradecane,CCCCCCCCCCCCCC,acyclic:CCCCCCCCCCCCCC,train
+16,2-Chloropropane,CC(C)Cl,acyclic:CC(C)Cl,validation
+17,2-Methylbutanol,CCC(C)CO,acyclic:CCC(C)CO,train
+18,Benzonitrile,N#Cc1ccccc1,c1ccccc1,train
+19,Diazinon,CCOP(=S)(OCC)Oc1cc(C)nc(C(C)C)n1,c1cncnc1,train
+20,2-Undecanol,CCCCCCCCCC(C)O,acyclic:CCCCCCCCCC(C)O,train
+21,"2,2',3,4,6-PCB",Clc1ccc(-c2c(Cl)ccc(Cl)c2Cl)c(Cl)c1,c1ccc(-c2ccccc2)cc1,train
+22,Lenacil,O=c1[nH]c2c(c(=O)n1C1CCCCC1)CCC2,O=c1[nH]c2c(c(=O)n1C1CCCCC1)CCC2,train
+23,Phorate,CCOP(=S)(OCC)SCSCC,acyclic:CCOP(=S)(OCC)SCSCC,train
+24,Phenacetin,CCOc1ccc(NC(C)=O)cc1,c1ccccc1,train
+25,Dinitramine,CCN(CC)c1c([N+](=O)[O-])cc(C(F)(F)F)c(N)c1[N+](=O)[O-],c1ccccc1,train
+26,1-Heptanol,CCCCCCCO,acyclic:CCCCCCCO,train
+27,Theophylline,Cn1c(=O)c2[nH]cnc2n(C)c1=O,O=c1[nH]c(=O)c2[nH]cnc2[nH]1,train
+28,Butethal,CCCCC1(CC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+29,"P,P'-DDE",ClC(Cl)=C(c1ccc(Cl)cc1)c1ccc(Cl)cc1,C=C(c1ccccc1)c1ccccc1,train
+30,Methyl octanoate,CCCCCCCC(=O)OC,acyclic:CCCCCCCC(=O)OC,validation
+31,"1,4-Diethylbenzene ",CCc1ccc(CC)cc1,c1ccccc1,train
+32,Terbufos,CCOP(=S)(OCC)SCSC(C)(C)C,acyclic:CCOP(=S)(OCC)SCSC(C)(C)C,train
+33,Phenmedipham,COC(=O)Nc1cccc(OC(=O)Nc2cccc(C)c2)c1,O=C(Nc1ccccc1)Oc1ccccc1,validation
+34,"1,1-Dichloroethylene",C=C(Cl)Cl,acyclic:C=C(Cl)Cl,train
+35,1-Methylfluorene,Cc1cccc2c1Cc1ccccc1-2,c1ccc2c(c1)Cc1ccccc1-2,train
+36,Valeraldehyde,CCCCC=O,acyclic:CCCCC=O,train
+37,Diphenylamine,c1ccc(Nc2ccccc2)cc1,c1ccc(Nc2ccccc2)cc1,train
+38,Fenothiocarb,CN(C)C(=O)SCCCCOc1ccccc1,c1ccccc1,train
+39,Piperophos,CCCOP(=S)(OCCC)SCC(=O)N1CCCCC1C,C1CCNCC1,train
+40,1-Iodoheptane,CCCCCCCI,acyclic:CCCCCCCI,validation
+41,3-Chlorobiphenyl,Clc1cccc(-c2ccccc2)c1,c1ccc(-c2ccccc2)cc1,train
+42,4-Pentene-1-ol,C=CCCCO,acyclic:C=CCCCO,train
+43,Cyclobutyl-5-spirobarbituric acid,O=C1NC(=O)C2(CCC2)C(=O)N1,O=C1NC(=O)C2(CCC2)C(=O)N1,test
+44,menthol,CC1CCC(C(C)C)C(O)C1,C1CCCCC1,train
+45,Isopropyl formate,CC(C)OC=O,acyclic:CC(C)OC=O,train
+46,2-Heptanol ,CCCCCC(C)O,acyclic:CCCCCC(C)O,train
+47,p-Bromoacetanilide,CC(=O)Nc1ccc(Br)cc1,c1ccccc1,train
+48,brompyrazone,Nc1cnn(-c2ccccc2)c(=O)c1Br,O=c1cccnn1-c1ccccc1,test
+49,nifedipine,COC(=O)C1=C(C)NC(C)=C(C(=O)OC)C1c1ccccc1[N+](=O)[O-],C1=CC(c2ccccc2)C=CN1,validation
+50,"2,7-dimethylquinoline",Cc1ccc2ccc(C)nc2c1,c1ccc2ncccc2c1,train
+51,1-Octyne ,C#CCCCCCC,acyclic:C#CCCCCCC,train
+52,cyclobarbital,CCC1(C2=CCCCC2)C(=O)NC(=O)NC1=O,O=C1NC(=O)C(C2=CCCCC2)C(=O)N1,train
+53,Chrysene,c1ccc2c(c1)ccc1c3ccccc3ccc21,c1ccc2c(c1)ccc1c3ccccc3ccc21,train
+54,Bromacil,CCC(C)n1c(=O)[nH]c(C)c(Br)c1=O,O=c1cc[nH]c(=O)[nH]1,train
+55,"2,2',3,3',5,6-PCB",Clc1cccc(-c2c(Cl)c(Cl)cc(Cl)c2Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+56,2-Methylphenol,Cc1ccccc1O,c1ccccc1,train
+57,"2,2,5-Trimethylhexane",CC(C)CCC(C)(C)C,acyclic:CC(C)CCC(C)(C)C,train
+58,"1,4-Dimethylnaphthalene ",Cc1ccc(C)c2ccccc12,c1ccc2ccccc2c1,train
+59,6-Methylchrysene,Cc1cc2c3ccccc3ccc2c2ccccc12,c1ccc2c(c1)ccc1c3ccccc3ccc21,train
+60,2-Pentanone,CCCC(C)=O,acyclic:CCCC(C)=O,train
+61,"2,2',3,3',5,5',6,6'-PCB",Clc1cc(Cl)c(Cl)c(-c2c(Cl)c(Cl)cc(Cl)c2Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+62,Methyl butyrate,CCCOC(=O)CC,acyclic:CCCOC(=O)CC,train
+63,Triamcinolone,CC12C=CC(=O)C=C1CCC1C3CC(O)C(O)(C(=O)CO)C3(C)CC(O)C12F,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+64,p-Aminophenol,Nc1ccc(O)cc1,c1ccccc1,train
+65,Benznidazole,O=C(Cn1ccnc1[N+](=O)[O-])NCc1ccccc1,O=C(Cn1ccnc1)NCc1ccccc1,train
+66,"Atovaquone(0,430mg/ml) - neutral",O=C1C(O)=C(C2CCC(c3ccc(Cl)cc3)CC2)C(=O)c2ccccc21,O=C1C=C(C2CCC(c3ccccc3)CC2)C(=O)c2ccccc21,train
+67,Trietazine,CCNc1nc(Cl)nc(N(CC)CC)n1,c1ncncn1,train
+68,Pyrazinamide,NC(=O)c1cnccn1,c1cnccn1,test
+69,Carbromal,CCC(Br)(CC)C(=O)NC(N)=O,acyclic:CCC(Br)(CC)C(=O)NC(N)=O,validation
+70,"2,2'-PCB",Clc1ccccc1-c1ccccc1Cl,c1ccc(-c2ccccc2)cc1,train
+71,nitrofurantoin,O=C1CN(N=Cc2ccc([N+](=O)[O-])o2)C(=O)N1,O=C1CN(N=Cc2ccco2)C(=O)N1,train
+72,Nitrofen,O=[N+]([O-])c1ccc(Oc2ccc(Cl)cc2Cl)cc1,c1ccc(Oc2ccccc2)cc1,train
+73,Camphor,CC12CCC(CC1=O)C2(C)C,O=C1CC2CCC1C2,validation
+74,5-Allyl-5-phenylbarbital,C=CCC1(c2ccccc2)C(=O)NC(=O)NC1=O,O=C1NC(=O)C(c2ccccc2)C(=O)N1,train
+75,Pentyl propanoate,CCCCC(=O)OCC,acyclic:CCCCC(=O)OCC,train
+76,Isopentyl acetate,CC(=O)OCCC(C)C,acyclic:CC(=O)OCCC(C)C,train
+77,3-Hexanoyloxymethylphenyltoin,CCCCCC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+78,"2,3',5-PCB",Clc1cccc(-c2cc(Cl)ccc2Cl)c1,c1ccc(-c2ccccc2)cc1,train
+79,1-Bromopropane,CCCBr,acyclic:CCCBr,validation
+80,Propiconazole,CCCC1COC(Cn2cncn2)(c2ccc(Cl)cc2Cl)O1,c1ccc(C2(Cn3cncn3)OCCO2)cc1,train
+81,Formothion,COP(=S)(OC)SCC(=O)N(C)C=O,acyclic:COP(=S)(OC)SCC(=O)N(C)C=O,train
+82,4-methylpteridine,Cc1ncnc2nccnc12,c1cnc2ncncc2n1,test
+83,Thiourea,NC(N)=S,acyclic:NC(N)=S,train
+84,p-Xylene ,Cc1ccc(C)cc1,c1ccccc1,train
+85,"1,2-Diethylbenzene",CCc1ccccc1CC,c1ccccc1,train
+86,Hexachloroethane,ClC(Cl)(Cl)C(Cl)(Cl)Cl,acyclic:ClC(Cl)(Cl)C(Cl)(Cl)Cl,train
+87,Flucythrinate,CC(C)C(C(=O)OC(C#N)c1cccc(Oc2ccccc2)c1)c1ccc(OC(F)F)cc1,O=C(Cc1ccccc1)OCc1cccc(Oc2ccccc2)c1,test
+88,1-Nitropropane,CCC[N+](=O)[O-],acyclic:CCC[N+](=O)[O-],train
+89,Menthone,CC1CCC(C(C)C)C(=O)C1,O=C1CCCCC1,train
+90,RTI 24,CCN1c2cc(Cl)ccc2NC(=O)c2cccnc21,O=C1Nc2ccccc2Nc2ncccc21,train
+91,"2,3-Dichloronitrobenzene",O=[N+]([O-])c1cccc(Cl)c1Cl,c1ccccc1,train
+92,thiamylal,C=CCC1(C(C)CCC)C(=O)NC(=S)NC1=O,O=C1CC(=O)NC(=S)N1,train
+93,Fluoranthene,c1ccc2c(c1)-c1cccc3cccc-2c13,c1ccc2c(c1)-c1cccc3cccc-2c13,train
+94,Propylisopropylether,CCCOC(C)C,acyclic:CCCOC(C)C,train
+95,"1,3-Dimethylnaphthalene",Cc1cc(C)c2ccccc2c1,c1ccc2ccccc2c1,train
+96,diethylstilbestrol,CCC(=C(CC)c1ccc(O)cc1)c1ccc(O)cc1,C(=Cc1ccccc1)c1ccccc1,train
+97,Chlorothalonil,N#Cc1c(Cl)c(Cl)c(Cl)c(C#N)c1Cl,c1ccccc1,train
+98,"2,3',4',5-PCB",Clc1ccc(Cl)c(-c2ccc(Cl)c(Cl)c2)c1,c1ccc(-c2ccccc2)cc1,train
+99,styrene oxide,c1ccc(C2CO2)cc1,c1ccc(C2CO2)cc1,test
+100,Isopropylbenzene ,CC(C)c1ccccc1,c1ccccc1,train
+101,Deoxycorticosterone,CC12CCC(=O)C=C1CCC1C2CCC2(C)C(C(=O)CO)CCC12,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+102,chlorquinox,Clc1c(Cl)c(Cl)c2nccnc2c1Cl,c1ccc2nccnc2c1,validation
+103,L-arabinose,OC1COC(O)C(O)C1O,C1CCOCC1,train
+104,Dichloromethane,ClCCl,acyclic:ClCCl,train
+105,1-Ethylnaphthalene ,CCc1cccc2ccccc12,c1ccc2ccccc2c1,train
+106,Methyl formate,COC=O,acyclic:COC=O,train
+107,o-Nitrophenol,O=[N+]([O-])c1ccccc1O,c1ccccc1,train
+108,thymine,Cc1c[nH]c(=O)[nH]c1=O,O=c1cc[nH]c(=O)[nH]1,train
+109,2-Methylpropane,CC(C)C,acyclic:CC(C)C,test
+110,Inosine,OCC1OC(n2cnc3c(O)ncnc32)C(O)C1O,c1ncc2ncn(C3CCCO3)c2n1,train
+111,Ioxynil,N#Cc1cc(I)c(O)c(I)c1,c1ccccc1,train
+112,Niclosamide,O=C(Nc1ccc([N+](=O)[O-])cc1Cl)c1cc(Cl)ccc1O,O=C(Nc1ccccc1)c1ccccc1,test
+113,Pentane,CCCCC,acyclic:CCCCC,train
+114,Phenol,Oc1ccccc1,c1ccccc1,train
+115,2-aminoanthracene,Nc1ccc2cc3ccccc3cc2c1,c1ccc2cc3ccccc3cc2c1,train
+116,theobromine,Cn1cnc2c1c(=O)[nH]c(=O)n2C,O=c1[nH]c(=O)c2[nH]cnc2[nH]1,train
+117,Isoquinoline,c1ccc2cnccc2c1,c1ccc2cnccc2c1,test
+118,Anilofos,COP(=S)(OC)SCC(=O)N(c1ccc(Cl)cc1)C(C)C,c1ccccc1,train
+119,Hexylbenzene ,CCCCCCc1ccccc1,c1ccccc1,train
+120,2-Chlorobiphenyl,Clc1ccccc1-c1ccccc1,c1ccc(-c2ccccc2)cc1,train
+121,2-Methyl-1-Pentene,C=C(C)CCC,acyclic:C=C(C)CCC,train
+122,"2,3,4-Trimethylpentane",CC(C)C(C)C(C)C,acyclic:CC(C)C(C)C(C)C,train
+123,Pentachlorobenzene,Clc1cc(Cl)c(Cl)c(Cl)c1Cl,c1ccccc1,train
+124,m-Nitrophenol,O=[N+]([O-])c1cccc(O)c1,c1ccccc1,train
+125,1-Decene,C=CCCCCCCCC,acyclic:C=CCCCCCCCC,train
+126,Glyceryl triacetate,CC(=O)OCC(COC(C)=O)OC(C)=O,acyclic:CC(=O)OCC(COC(C)=O)OC(C)=O,train
+127,dimethirimol,CCCCc1c(C)nc(N(C)C)nc1O,c1cncnc1,train
+128,Cyfluthrin,CC1(C)C(C=C(Cl)Cl)C1C(=O)OC(C#N)c1ccc(F)c(Oc2ccccc2)c1,O=C(OCc1cccc(Oc2ccccc2)c1)C1CC1,train
+129,Pyridine,c1ccncc1,c1ccncc1,train
+130,1-Bromoheptane,CCCCCCCBr,acyclic:CCCCCCCBr,validation
+131,"3,4-Dimethylpyridine",Cc1ccncc1C,c1ccncc1,train
+132,Fludrocortisone,CC12CCC(=O)C=C1CCC1C3CCC(O)(C(=O)CO)C3(C)CC(O)C12F,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+133,ethiofencarb,CCSCc1ccccc1OC(=O)NC,c1ccccc1,train
+134,Malonic acid diethylester,CCOC(=O)CC(=O)OCC,acyclic:CCOC(=O)CC(=O)OCC,train
+135,d-Limonene,C=C(C)C1CC=C(C)CC1,C1=CCCCC1,train
+136,Indan,c1ccc2c(c1)CCC2,c1ccc2c(c1)CCC2,train
+137,p-t-Butylphenol,CC(C)(C)c1ccc(O)cc1,c1ccccc1,train
+138,Cyclopropyl-5-spirobarbituric acid,O=C1NC(=O)C2(CC2)C(=O)N1,O=C1NC(=O)C2(CC2)C(=O)N1,train
+139,m-Chloroiodobenzene,Clc1cccc(I)c1,c1ccccc1,train
+140,1-Bromonapthalene,Brc1cccc2ccccc12,c1ccc2ccccc2c1,train
+141,trans-2-Pentene ,C/C=C/CC,acyclic:C/C=C/CC,validation
+142,"2,6-Dimethylpyridine",Cc1cccc(C)n1,c1ccncc1,train
+143,Trichloroethylene,ClC=C(Cl)Cl,acyclic:ClC=C(Cl)Cl,train
+144,1-Napthylamine,Nc1cccc2ccccc12,c1ccc2ccccc2c1,train
+145,m-Xylene ,Cc1cccc(C)c1,c1ccccc1,train
+146,2-hydroxypteridine,Oc1ncc2nccnc2n1,c1cnc2ncncc2n1,test
+147,Methanol,CO,acyclic:CO,train
+148,Amobarbital,CCC1(CCC(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+149,2-Butanone,CCC(C)=O,acyclic:CCC(C)=O,train
+150,5-fluorouracil,O=c1[nH]cc(F)c(=O)[nH]1,O=c1cc[nH]c(=O)[nH]1,train
+151,tubercidin,Nc1ncnc2c1ccn2C1OC(CO)C(O)C1O,c1ncc2ccn(C3CCCO3)c2n1,train
+152,"1,3-Benzenediol",Oc1cccc(O)c1,c1ccccc1,train
+153,1-Hexanol,CCCCCCO,acyclic:CCCCCCO,train
+154,1-Chloropentane,CCCCCCl,acyclic:CCCCCCl,train
+155,"1,3-Butadiene",C=CC=C,acyclic:C=CC=C,train
+156,Propyl acetate,CCCOC(C)=O,acyclic:CCCOC(C)=O,test
+157,"5,6,7,8-tetrahydro-2-naphthol",Oc1ccc2c(c1)CCCC2,c1ccc2c(c1)CCCC2,train
+158,chloroacetamide,NC(=O)CCl,acyclic:NC(=O)CCl,test
+159,Iodofenphos,COP(=S)(OC)Oc1cc(Cl)c(I)cc1Cl,c1ccccc1,train
+160,4-Chlorotoluene,Cc1ccc(Cl)cc1,c1ccccc1,train
+161,Metribuzin,CSc1nnc(C(C)(C)C)c(=O)n1N,O=c1cnnc[nH]1,train
+162,Tricresyl phosphate,Cc1ccc(OP(=O)(Oc2cccc(C)c2)Oc2ccccc2C)cc1,O=P(Oc1ccccc1)(Oc1ccccc1)Oc1ccccc1,test
+163,Caproaldehyde,CCCCCC=O,acyclic:CCCCCC=O,train
+164,Butamben,CCCCOC(=O)c1ccc(N)cc1,c1ccccc1,train
+165,RTI 3,Cc1ccc2c(c1)Oc1ncc(N)cc1C(=O)N2C,O=C1Nc2ccccc2Oc2ncccc21,train
+166,Nerol,CC(C)=CCC/C(C)=C\CO,acyclic:CC(C)=CCC/C(C)=C\CO,test
+167,"2,4'-PCB",Clc1ccc(-c2ccccc2Cl)cc1,c1ccc(-c2ccccc2)cc1,train
+168,3-Octanoyloxymethylphenytoin,CCCCCCCC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+169,Nitroethane,CC[N+](=O)[O-],acyclic:CC[N+](=O)[O-],train
+170,Ethalfluralin,C=C(C)CN(CC)c1c([N+](=O)[O-])cc(C(F)(F)F)cc1[N+](=O)[O-],c1ccccc1,train
+171,"1,2,3,4-Tetrachlorobenzene",Clc1ccc(Cl)c(Cl)c1Cl,c1ccccc1,train
+172,Meprobamate,CCCC(C)(COC(N)=O)COC(N)=O,acyclic:CCCC(C)(COC(N)=O)COC(N)=O,train
+173,pregnenolone,CC(=O)C1CCC2C3CC=C4CC(O)CCC4(C)C3CCC12C,C1=C2CCCCC2C2CCC3CCCC3C2C1,validation
+174,Iodomethane,CI,acyclic:CI,train
+175,cycloheximide,CC1CC(C)C(=O)C(C(O)CC2CC(=O)NC(=O)C2)C1,O=C1CC(CCC2CCCCC2=O)CC(=O)N1,test
+176,3-Heptanoyloxymethylphenytoin,CCCCCCC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+177,isophorone,CC1=CC(=O)CC(C)(C)C1,O=C1C=CCCC1,train
+178,Butabarbital,CCC(C)C1(CC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+179,5-Nonanone,CCCCC(=O)CCCC,acyclic:CCCCC(=O)CCCC,train
+180,Glutethimide,CCC1(c2ccccc2)CCC(=O)NC1=O,O=C1CCC(c2ccccc2)C(=O)N1,train
+181,3-Methylpentane,CCC(C)CC,acyclic:CCC(C)CC,train
+182,Etofenprox,CCOc1ccc(C(C)(C)COCc2cccc(Oc3ccccc3)c2)cc1,c1ccc(CCOCc2cccc(Oc3ccccc3)c2)cc1,train
+183,Methaqualone,Cc1ccccc1-n1c(C)nc2ccccc2c1=O,O=c1c2ccccc2ncn1-c1ccccc1,train
+184,Chloroacetonitrile,N#CCCl,acyclic:N#CCCl,train
+185,Trichloronate,CCOP(=S)(CC)Oc1cc(Cl)c(Cl)cc1Cl,c1ccccc1,train
+186,Ethisterone,C#CC1(O)CCC2C3CCC4=CC(=O)CCC4(C)C3CCC21C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+187,Pyridazine,c1ccnnc1,c1ccnnc1,train
+188,"1,2,3,5-Tetrachlorobenzene",Clc1cc(Cl)c(Cl)c(Cl)c1,c1ccccc1,train
+189,Diosgenin,CC1COC2CC3(C)C(CC4C5C=C6CC(O)CCC6(C)CC5CCC43C)OC2C1,C1=C2CCCCC2CC2CCC3C4CC5OCCCC5OC4CC3C12,train
+190,o-Aminophenol,Nc1ccccc1O,c1ccccc1,train
+191,Ethyl nonanoate,CCCCCCCCC(=O)OCC,acyclic:CCCCCCCCC(=O)OCC,train
+192,metalaxyl,COCC(=O)N(c1c(C)cccc1C)C(C)C(=O)OC,c1ccccc1,train
+193,Propoxur,CNC(=O)Oc1ccccc1OC(C)C,c1ccccc1,train
+194,2-Chlorobutane,CCC(C)Cl,acyclic:CCC(C)Cl,train
+195,2-Napthol,Oc1ccc2ccccc2c1,c1ccc2ccccc2c1,train
+196,Oxadiazon,CC(C)Oc1cc(-n2nc(C(C)(C)C)oc2=O)c(Cl)cc1Cl,O=c1ocnn1-c1ccccc1,train
+197,1-Hexyne ,C#CCCCC,acyclic:C#CCCCC,test
+198,1-Nonyne ,C#CCCCCCCC,acyclic:C#CCCCCCCC,train
+199,2-Chlorotoluene,Cc1ccccc1Cl,c1ccccc1,train
+200,Diisopropyl ether ,CC(C)OC(C)C,acyclic:CC(C)OC(C)C,train
+201,Dapsone,Nc1ccc(S(=O)(=O)c2ccc(N)cc2)cc1,O=S(=O)(c1ccccc1)c1ccccc1,train
+202,Methyl hydrazine,CNN,acyclic:CNN,validation
+203,Propyne,C#CC,acyclic:C#CC,train
+204,Phoxim,CCOP(=S)(OCC)ON=C(C#N)c1ccccc1,c1ccccc1,train
+205,Propetamphos,CCNP(=S)(OC)OC(C)=CC(=O)OC(C)C,acyclic:CCNP(=S)(OC)OC(C)=CC(=O)OC(C)C,train
+206,Acrolein,C=CC=O,acyclic:C=CC=O,train
+207,Hypoxanthine,O=c1[nH]cnc2nc[nH]c12,O=c1[nH]cnc2nc[nH]c12,train
+208,6-hydroxyquinoline,Oc1ccc2ncccc2c1,c1ccc2ncccc2c1,train
+209,Fluorobenzene,Fc1ccccc1,c1ccccc1,train
+210,1-Chloropropane,CCCCl,acyclic:CCCCl,train
+211,Ethyl acetate,CCOC(C)=O,acyclic:CCOC(C)=O,validation
+212,"2,2-Dimethylpentane",CCCC(C)(C)C,acyclic:CCCC(C)(C)C,validation
+213,Pentamethylbenzene,Cc1cc(C)c(C)c(C)c1C,c1ccccc1,train
+214,eucalyptol,CC12CCC(CC1)C(C)(C)O2,C1CC2CCC1CO2,train
+215,dibutyl sebacate,CCCCOC(=O)CCCCCCCCC(=O)OCCCC,acyclic:CCCCOC(=O)CCCCCCCCC(=O)OCCCC,train
+216,"4,4'-PCB",Clc1ccc(-c2ccc(Cl)cc2)cc1,c1ccc(-c2ccccc2)cc1,train
+217,"2,3-Dimethylpyridine",Cc1cccnc1C,c1ccncc1,train
+218,Carvone,C=C(C)C1CC=C(C)C(=O)C1,O=C1C=CCCC1,train
+219,Carbophenthion,CCOP(=S)(OCC)SCSc1ccc(Cl)cc1,c1ccccc1,train
+220,"Etoposide (148-167,25mg/ml)",COc1cc(C2c3cc4c(cc3C(OC3OC5COC(C)OC5C(O)C3O)C3COC(=O)C23)OCO4)cc(OC)c1O,O=C1OCC2C(OC3CCC4OCOCC4O3)c3cc4c(cc3C(c3ccccc3)C12)OCO4,validation
+221,Perylene,c1cc2cccc3c4cccc5cccc(c(c1)c23)c54,c1cc2cccc3c4cccc5cccc(c(c1)c23)c54,test
+222,"2,4-Dinitrotoluene",Cc1ccc([N+](=O)[O-])cc1[N+](=O)[O-],c1ccccc1,train
+223,2-bromonaphthalene,Brc1ccc2ccccc2c1,c1ccc2ccccc2c1,train
+224,Formetanate,CNC(=O)Oc1cccc(N=CN(C)C)c1,c1ccccc1,train
+225,6-methoxypteridine,COc1cnc2ncncc2n1,c1cnc2ncncc2n1,test
+226,nevirapine,Cc1ccnc2c1NC(=O)c1cccnc1N2C1CC1,O=C1Nc2cccnc2N(C2CC2)c2ncccc21,test
+227,Isazofos,CCOP(=S)(OCC)Oc1nc(Cl)n(C(C)C)n1,c1nc[nH]n1,train
+228,"2-Methyl-1,3-Butadiene ",C=CC(=C)C,acyclic:C=CC(=C)C,train
+229,linalool,C=CC(C)(O)CCC=C(C)C,acyclic:C=CC(C)(O)CCC=C(C)C,train
+230,Fenthion,COP(=S)(OC)Oc1ccc(SC)c(C)c1,c1ccccc1,train
+231,Cyclohexanol ,OC1CCCCC1,C1CCCCC1,train
+232,5-Allyl-5-methylbarbital,C=CCC1(C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+233,Epiandrosterone,CC12CCC3C(CCC4CC(O)CCC43C)C1CCC2=O,O=C1CCC2C1CCC1C3CCCCC3CCC21,train
+234,mannitol,OCC(O)C(O)C(O)C(O)CO,acyclic:OCC(O)C(O)C(O)C(O)CO,train
+235,4-Methylbiphenyl,Cc1ccc(-c2ccccc2)cc1,c1ccc(-c2ccccc2)cc1,train
+236,Atrazine,CCNc1nc(Cl)nc(NC(C)C)n1,c1ncncn1,train
+237,Phenylthiourea,NC(=S)Nc1ccccc1,c1ccccc1,train
+238,4-Heptanone,CCCC(=O)CCC,acyclic:CCCC(=O)CCC,validation
+239,"3,3-Dimethyl-2-butanone",CC(=O)C(C)(C)C,acyclic:CC(=O)C(C)(C)C,train
+240,4-Chlorophenol ,Oc1ccc(Cl)cc1,c1ccccc1,train
+241,Cyclohexanone,O=C1CCCCC1,O=C1CCCCC1,train
+242,m-Methylaniline,Cc1cccc(N)c1,c1ccccc1,train
+243,Trichloroacetonitrile,N#CC(Cl)(Cl)Cl,acyclic:N#CC(Cl)(Cl)Cl,validation
+244,norflurazon,CNc1cnn(-c2cccc(C(F)(F)F)c2)c(=O)c1Cl,O=c1cccnn1-c1ccccc1,test
+245,2-Decanone,CCCCCCCCC(C)=O,acyclic:CCCCCCCCC(C)=O,train
+246,Ipazine,CCN(CC)c1nc(Cl)nc(NC(C)C)n1,c1ncncn1,train
+247,Benzocaine,CCOC(=O)c1ccc(N)cc1,c1ccccc1,train
+248,"1,2,4-Trichlorobenzene",Clc1ccc(Cl)c(Cl)c1,c1ccccc1,train
+249,Triazolam,Cc1nnc2n1-c1ccc(Cl)cc1C(c1ccccc1Cl)=NC2,c1ccc(C2=NCc3nncn3-c3ccccc32)cc1,train
+250,"1,2-Benzenediol",Oc1ccccc1O,c1ccccc1,train
+251,Reverse Transcriptase inhibitor 1,CCN1c2ncccc2C(=O)N(C)c2cccnc21,O=C1Nc2cccnc2Nc2ncccc21,test
+252,Dimethyl sulfide,CSC,acyclic:CSC,train
+253,2-Bromotoluene,Cc1ccccc1Br,c1ccccc1,train
+254,O-Ethyl carbamate,CCOC(N)=O,acyclic:CCOC(N)=O,validation
+255,megestrol acetate,CC(=O)OC1(C(C)=O)CCC2C3C=C(C)C4=CC(=O)CCC4(C)C3CCC21C,O=C1C=C2C=CC3C4CCCC4CCC3C2CC1,test
+256,"2,4-Dimethyl-3-pentanol",CC(C)C(O)C(C)C,acyclic:CC(C)C(O)C(C)C,test
+257,Napthalene,c1ccc2ccccc2c1,c1ccc2ccccc2c1,train
+258,N-Ethylaniline,CCNc1ccccc1,c1ccccc1,train
+259,Phenytoin,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+260,"7,12-Dimethylbenz(a)anthracene",Cc1c2ccccc2c(C)c2c1ccc1ccccc12,c1ccc2cc3c(ccc4ccccc43)cc2c1,train
+261,Dialifor,CCOP(=S)(OCC)SC(CCl)N1C(=O)c2ccccc2C1=O,O=C1NC(=O)c2ccccc21,validation
+262,Methoxychlor,COc1ccc(C(c2ccc(OC)cc2)C(Cl)(Cl)Cl)cc1,c1ccc(Cc2ccccc2)cc1,train
+263,TEFLUBENZURON,O=C(NC(=O)c1c(F)cccc1F)Nc1cc(Cl)c(F)c(Cl)c1F,O=C(NC(=O)c1ccccc1)Nc1ccccc1,train
+264,3-Pentanoyloxymethylphenytoin,CCCCC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+265,Monuron,CN(C)C(=O)Nc1ccc(Cl)cc1,c1ccccc1,train
+266,Flutriafol,OC(Cn1cncn1)(c1ccc(F)cc1)c1ccccc1F,c1ccc(C(Cn2cncn2)c2ccccc2)cc1,validation
+267,triamcinolone diacetate,CC(=O)OCC(=O)C1(O)C(OC(C)=O)CC2C3CCC4=CC(=O)C=CC4(C)C3(F)C(O)CC21C,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+268,1-Bromobutane,CCCCBr,acyclic:CCCCBr,train
+269,"1,2,4,5-Tetrabromobenzene",Brc1cc(Br)c(Br)cc1Br,c1ccccc1,train
+270,4-Methyl-2-pentanone,CC(=O)CC(C)C,acyclic:CC(=O)CC(C)C,train
+271,cycloate,CCSC(=O)N(CC)C1CCCCC1,C1CCCCC1,train
+272,4-Chloroanisole,COc1ccc(Cl)cc1,c1ccccc1,train
+273,Deltamethrin,CC1(C)C(C=C(Br)Br)C1C(=O)OC(C#N)c1cccc(Oc2ccccc2)c1,O=C(OCc1cccc(Oc2ccccc2)c1)C1CC1,train
+274,Talbutal,C=CCC1(C(C)CC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+275,Fenitrothion,COP(=S)(OC)Oc1ccc([N+](=O)[O-])c(C)c1,c1ccccc1,train
+276,1-Iodonapthalene,Ic1cccc2ccccc12,c1ccc2ccccc2c1,train
+277,Sorbitol,OCC(O)C(O)C(O)C(O)CO,acyclic:OCC(O)C(O)C(O)C(O)CO,train
+278,Ethanethiol,CCS,acyclic:CCS,validation
+279,"1,1,2-Trichloroethane",ClCC(Cl)Cl,acyclic:ClCC(Cl)Cl,train
+280,Pyrolan,Cc1cc(OC(=O)N(C)C)n(-c2ccccc2)n1,c1ccc(-n2cccn2)cc1,test
+281,o-Hydroxybenzamide,NC(=O)c1ccccc1O,c1ccccc1,train
+282,o-Nitrotoluene,Cc1ccccc1[N+](=O)[O-],c1ccccc1,train
+283,"5,5-Diisopropylbarbital",CC(C)C1(C(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+284,2-Ethyltoluene,CCc1ccccc1C,c1ccccc1,train
+285,1-Chloroheptane,CCCCCCCCl,acyclic:CCCCCCCCl,train
+286,Barbital,CCC1(CC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+287,Bibenzyl ,c1ccc(CCc2ccccc2)cc1,c1ccc(CCc2ccccc2)cc1,validation
+288,"1,1,2,2-Tetrachloroethane",ClC(Cl)C(Cl)Cl,acyclic:ClC(Cl)C(Cl)Cl,train
+289,RTI 23,CCN1c2cc(OC)cc(C)c2NC(=O)c2cccnc21,O=C1Nc2ccccc2Nc2ncccc21,train
+290,2-Methylphenanthrene,Cc1ccc2c(ccc3ccccc32)c1,c1ccc2c(c1)ccc1ccccc12,train
+291,dibutylphthalate,CCCCOC(=O)c1ccccc1C(=O)OCCCC,c1ccccc1,train
+292,tetrachloroguaiacol,COc1c(O)c(Cl)c(Cl)c(Cl)c1Cl,c1ccccc1,train
+293,Dimecron,CCN(CC)C(=O)C(Cl)=CCOP(=O)(OC)OC,acyclic:CCN(CC)C(=O)C(Cl)=CCOP(=O)(OC)OC,train
+294,Equilin,CC12CCC3C(=CCc4cc(O)ccc43)C1CCC2=O,O=C1CCC2C3=CCc4ccccc4C3CCC12,train
+295,Chlorimuron-ethyl (ph 7),CCOC(=O)c1ccccc1S(=O)(=O)NN(C=O)c1nc(Cl)cc(OC)n1,O=S(=O)(NNc1ncccn1)c1ccccc1,train
+296,p-Nitroanisole,COc1ccc([N+](=O)[O-])cc1,c1ccccc1,train
+297,1-Chlorohexane,CCCCCCCl,acyclic:CCCCCCCl,train
+298,"2,2',3,3',4,4',5,5'-PCB",Clc1cc(-c2cc(Cl)c(Cl)c(Cl)c2Cl)c(Cl)c(Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+299,Raffinose,OCC1OC(OCC2OC(OC3(CO)OC(CO)C(O)C3O)C(O)C(O)C2O)C(O)C(O)C1O,C1CCC(OCC2CCCC(OC3CCCO3)O2)OC1,train
+300,hexacosane,CCCCCCCCCCCCCCCCCCCCCCCCCC,acyclic:CCCCCCCCCCCCCCCCCCCCCCCCCC,train
+301,RTI 5,CCN1c2ccccc2N(C)C(=O)c2cccnc21,O=C1Nc2ccccc2Nc2ncccc21,train
+302,"1,1-Dichloroethane",CC(Cl)Cl,acyclic:CC(Cl)Cl,train
+303,Sulfanilamide,Nc1ccc(S(N)(=O)=O)cc1,c1ccccc1,train
+304,Isopropalin,CCCN(CCC)c1c([N+](=O)[O-])cc(C(C)C)cc1[N+](=O)[O-],c1ccccc1,train
+305,Lindane,ClC1C(Cl)C(Cl)C(Cl)C(Cl)C1Cl,C1CCCCC1,train
+306,Isofenphos,CCOP(=S)(NC(C)C)Oc1ccccc1C(=O)OC(C)C,c1ccccc1,train
+307,"1,2,3-Trichlorobenzene",Clc1cccc(Cl)c1Cl,c1ccccc1,train
+308,Tetrachloromethane,ClC(Cl)(Cl)Cl,acyclic:ClC(Cl)(Cl)Cl,train
+309,"3,4-Dichloronitrobenzene",O=[N+]([O-])c1ccc(Cl)c(Cl)c1,c1ccccc1,train
+310,Cyclooctanol,OC1CCCCCCC1,C1CCCCCCC1,train
+311,17a-Methyltestosterone,CC12CCC(=O)C=C1CCC1C2CCC2(C)C1CCC2(C)O,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+312,Dulcin,CCOc1ccc(NC(N)=O)cc1,c1ccccc1,train
+313,"trans-1,4-Dimethylcyclohexane",CC1CCC(C)CC1,C1CCCCC1,train
+314,"1,7-phenantroline",c1cnc2c(c1)ccc1ncccc12,c1cnc2c(c1)ccc1ncccc12,train
+315,Methyl t-butyl ether ,COC(C)(C)C,acyclic:COC(C)(C)C,train
+316,Anethole,CC=Cc1ccc(OC)cc1,c1ccccc1,train
+317,1-Hexadecanol,CCCCCCCCCCCCCCCCO,acyclic:CCCCCCCCCCCCCCCCO,test
+318,uracil,O=c1cc[nH]c(=O)[nH]1,O=c1cc[nH]c(=O)[nH]1,train
+319,adenine,Nc1ncnc2nc[nH]c12,c1ncc2[nH]cnc2n1,train
+320,"2,2',3,4,5-PCB",Clc1cc(Cl)c(-c2cccc(Cl)c2Cl)cc1Cl,c1ccc(-c2ccccc2)cc1,train
+321,Ancymidol,COc1ccc(C(O)(c2cncnc2)C2CC2)cc1,c1ccc(C(c2cncnc2)C2CC2)cc1,train
+322,Benzo(b)fluoranthene,c1ccc2c(c1)-c1cccc3c1c-2cc1ccccc13,c1ccc2c(c1)-c1cccc3c1c-2cc1ccccc13,train
+323,Carbanilide,O=C(Nc1ccccc1)Nc1ccccc1,O=C(Nc1ccccc1)Nc1ccccc1,train
+324,phenobarbital,CCC1(c2ccccc2)C(=O)NC(=O)NC1=O,O=C1NC(=O)C(c2ccccc2)C(=O)N1,train
+325,"2',3,4-PCB",Clc1ccc(-c2cccc(Cl)c2Cl)cc1,c1ccc(-c2ccccc2)cc1,train
+326,Isoproturon,CC(C)c1ccc(NC(=O)N(C)C)cc1,c1ccccc1,train
+327,Azintamide,CCN(CC)C(=O)CSc1ccc(Cl)nn1,c1ccnnc1,train
+328,"2,2-Dimethyl-1-butanol",CCC(C)(C)CO,acyclic:CCC(C)(C)CO,train
+329,Ethyl pentanoate,CCCOC(=O)CCC,acyclic:CCCOC(=O)CCC,validation
+330,"2,4,6-Trinitrotoluene",Cc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1[N+](=O)[O-],c1ccccc1,train
+331,Bensulide,CC(C)OP(=S)(OC(C)C)SCCNS(=O)(=O)c1ccccc1,c1ccccc1,train
+332,Cycloheptane,C1CCCCCC1,C1CCCCCC1,train
+333,Propyl formate,CCCOC=O,acyclic:CCCOC=O,validation
+334,2-Isopropyltoluene,Cc1ccccc1C(C)C,c1ccccc1,train
+335,m-Chloroaniline,Nc1cccc(Cl)c1,c1ccccc1,train
+336,"2,4-Dimethylpentane",CC(C)CC(C)C,acyclic:CC(C)CC(C)C,train
+337,Dibenzofurane,c1ccc2c(c1)oc1ccccc12,c1ccc2c(c1)oc1ccccc12,train
+338,ethofumesate,CCOC1Oc2ccc(OS(C)(=O)=O)cc2C1(C)C,c1ccc2c(c1)CCO2,train
+339,Fluometuron,CN(C)C(=O)Nc1cccc(C(F)(F)F)c1,c1ccccc1,train
+340,Acridine,c1ccc2nc3ccccc3cc2c1,c1ccc2nc3ccccc3cc2c1,validation
+341,Cortisone,CC12CCC(=O)C=C1CCC1C2C(=O)CC2(C)C1CCC2(O)C(=O)CO,O=C1C=C2CCC3C4CCCC4CC(=O)C3C2CC1,train
+342,glucose,OCC1OC(O)C(O)C(O)C1O,C1CCOCC1,train
+343,3-Methylphenol,Cc1cccc(O)c1,c1ccccc1,train
+344,Indapamide,CC1Cc2ccccc2N1NC(=O)c1ccc(Cl)c(S(N)(=O)=O)c1,O=C(NN1CCc2ccccc21)c1ccccc1,train
+345,Lovastatin,CCC(C)C(=O)OC1CC(C)C=C2C=CC(C)C(CCC3CC(O)CC(=O)O3)C21,O=C1CCCC(CCC2CC=CC3=CCCCC32)O1,train
+346,"1,4-Dinitrobenzene",O=[N+]([O-])c1ccc([N+](=O)[O-])cc1,c1ccccc1,train
+347,Reposal,CCC1(C2=CCC3CCC2C3)C(=O)NC(=O)NC1=O,O=C1NC(=O)C(C2=CCC3CCC2C3)C(=O)N1,train
+348,Ethyl decanoate,CCCCCCCCCC(=O)OCC,acyclic:CCCCCCCCCC(=O)OCC,train
+349,Fenuron,CN(C)C(=O)Nc1ccccc1,c1ccccc1,train
+350,Ethyl propyl ether,CCCOCC,acyclic:CCCOCC,train
+351,2-Propanol,CC(C)O,acyclic:CC(C)O,train
+352,2-Methylnapthalene,Cc1ccc2ccccc2c1,c1ccc2ccccc2c1,train
+353,Chlorodibromethane,ClC(Br)Br,acyclic:ClC(Br)Br,train
+354,Hexestrol,CCC(c1ccc(O)cc1)C(CC)c1ccc(O)cc1,c1ccc(CCc2ccccc2)cc1,validation
+355,Malathion,CCOC(=O)CC(SP(=S)(OC)OC)C(=O)OCC,acyclic:CCOC(=O)CC(SP(=S)(OC)OC)C(=O)OCC,train
+356,Benzylchloride,ClCc1ccccc1,c1ccccc1,train
+357,t-Crotonaldehyde,C/C=C/C=O,acyclic:C/C=C/C=O,train
+358,Chlorbromuron,CON(C)C(=O)Nc1ccc(Br)c(Cl)c1,c1ccccc1,train
+359,"9,10-Dimethylanthracene",Cc1c2ccccc2c(C)c2ccccc12,c1ccc2cc3ccccc3cc2c1,train
+360,Methyl hexanoate,CCCCCC(=O)OC,acyclic:CCCCCC(=O)OC,train
+361,Dimefuron,CN(C)C(=O)Nc1ccc(-n2nc(C(C)(C)C)oc2=O)c(Cl)c1,O=c1ocnn1-c1ccccc1,train
+362,p-Fluoroacetanilide,CC(=O)Nc1ccc(F)cc1,c1ccccc1,train
+363,alachlor,CCc1cccc(CC)c1N(COC)C(=O)CCl,c1ccccc1,train
+364,Cyclohexene,C1=CCCCC1,C1=CCCCC1,train
+365,Hydrocortisone ,CC12CCC(=O)C=C1CCC1C2C(O)CC2(C)C1CCC2(O)C(=O)CO,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+366,Pyrimidine,c1cncnc1,c1cncnc1,train
+367,p-Chloronitrobenzene,O=[N+]([O-])c1ccc(Cl)cc1,c1ccccc1,train
+368,Methyl propionate,CCC(=O)OC,acyclic:CCC(=O)OC,validation
+369,o-Chloronitrobenzene,O=[N+]([O-])c1ccccc1Cl,c1ccccc1,train
+370,Neburon,CCCCN(C)C(=O)Nc1ccc(Cl)c(Cl)c1,c1ccccc1,train
+371,Buthidazole,CN1CC(O)N(c2nnc(C(C)(C)C)s2)C1=O,O=C1NCCN1c1nncs1,train
+372,Nitrobenzene,O=[N+]([O-])c1ccccc1,c1ccccc1,train
+373,Iodobenzene,Ic1ccccc1,c1ccccc1,train
+374,Metolazone,Cc1ccccc1N1C(=O)c2cc(S(N)(=O)=O)c(Cl)cc2NC1C,O=C1c2ccccc2NCN1c1ccccc1,test
+375,Methocarbamol,COc1ccccc1OCC(O)COC(N)=O,c1ccccc1,train
+376,butachlor,CCCCOCN(C(=O)CCl)c1c(CC)cccc1CC,c1ccccc1,train
+377,"2,3-Dichlorophenol",Oc1cccc(Cl)c1Cl,c1ccccc1,train
+378,Propyl butyrate,CCCC(=O)OC,acyclic:CCCC(=O)OC,validation
+379,Propanil,CCC(=O)Nc1ccc(Cl)c(Cl)c1,c1ccccc1,train
+380,Triamterene,Nc1nc(N)c2nc(-c3ccccc3)c(N)nc2n1,c1ccc(-c2cnc3ncncc3n2)cc1,test
+381,Ethyl hexanoate,CCCCCC(=O)OCC,acyclic:CCCCCC(=O)OCC,train
+382,chloralose,OCC(O)C1OC2OC(C(Cl)(Cl)Cl)OC2C1O,C1CC2OCOC2O1,validation
+383,Amitraz,Cc1ccc(N=CN(C)C=Nc2ccc(C)cc2C)c(C)c1,C(=Nc1ccccc1)NC=Nc1ccccc1,train
+384,Prometon,COc1nc(NC(C)C)nc(NC(C)C)n1,c1ncncn1,train
+385,1-Octene ,C=CCCCCCC,acyclic:C=CCCCCCC,train
+386,p-Methylaniline ,Cc1ccc(N)cc1,c1ccccc1,train
+387,aminothiazole,Nc1nccs1,c1cscn1,train
+388,Metolcarb,CNC(=O)Oc1ccccc1,c1ccccc1,train
+389,3-Hexanol,CCCC(O)CC,acyclic:CCCC(O)CC,train
+390,9-anthrol,Oc1c2ccccc2cc2ccccc12,c1ccc2cc3ccccc3cc2c1,train
+391,2-Methylanthracene,Cc1ccc2cc3ccccc3cc2c1,c1ccc2cc3ccccc3cc2c1,train
+392,"1,2,3-Trimethylbenzene ",Cc1cccc(C)c1C,c1ccccc1,train
+393,Aminocarb,CNC(=O)Oc1ccc(N(C)C)c(C)c1,c1ccccc1,train
+394,2-Nonanol,CCCCCCCC(C)O,acyclic:CCCCCCCC(C)O,validation
+395,Methyldymron,CN(C(=O)NC(C)(C)c1ccccc1)c1ccccc1,O=C(NCc1ccccc1)Nc1ccccc1,train
+396,3-Hexanone,CCCC(=O)CC,acyclic:CCCC(=O)CC,train
+397,bromoxynil,N#Cc1cc(Br)c(O)c(Br)c1,c1ccccc1,train
+398,"3,4-PCB",Clc1ccc(-c2ccccc2)cc1Cl,c1ccc(-c2ccccc2)cc1,train
+399,Mefenacet,CN(C(=O)COc1nc2ccccc2s1)c1ccccc1,O=C(COc1nc2ccccc2s1)Nc1ccccc1,train
+400,5-hydroxyquinoline,Oc1cccc2ncccc12,c1ccc2ncccc2c1,train
+401,Carboxin,CC1=C(C(=O)Nc2ccccc2)SCCO1,O=C(Nc1ccccc1)C1=COCCS1,train
+402,Ethoxyzolamide,CCOc1ccc2nc(S(N)(=O)=O)sc2c1,c1ccc2scnc2c1,train
+403,Pentachlorophenol,Oc1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl,c1ccccc1,train
+404,Bromochloromethane,ClCBr,acyclic:ClCBr,train
+405,metharbital,CCC1(CC)C(=O)NC(=O)N(C)C1=O,O=C1CC(=O)NC(=O)N1,train
+406,deoxycorticosterone acetate,CC(=O)OCC(=O)C1CCC2C3CCC4=CC(=O)CCC4(C)C3CCC12C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+407,benzylurea,NC(=O)NCc1ccccc1,c1ccccc1,train
+408,Chlortoluron,Cc1ccc(NC(=O)N(C)C)cc1Cl,c1ccccc1,train
+409,Linuron,CON(C)C(=O)Nc1ccc(Cl)c(Cl)c1,c1ccccc1,train
+410,Cycloheptanol,OC1CCCCCC1,C1CCCCCC1,train
+411,Thiamphenicol,CS(=O)(=O)c1ccc(C(O)C(CO)NC(=O)C(Cl)Cl)cc1,c1ccccc1,train
+412,thiopental,CCCC(C)C1(CC)C(=O)NC(=S)NC1=O,O=C1CC(=O)NC(=S)N1,train
+413,acetazolamide,CC(=O)Nc1nnc(S(N)(=O)=O)s1,c1nncs1,train
+414,p-Nitrophenol,O=[N+]([O-])c1ccc(O)cc1,c1ccccc1,train
+415,Aldrin,ClC1=C(Cl)C2(Cl)C3C4C=CC(C4)C3C1(Cl)C2(Cl)Cl,C1=CC2CC1C1C3C=CC(C3)C21,train
+416,Tetrahydrofurane ,C1CCOC1,C1CCOC1,train
+417,o-Nitroaniline,Nc1ccccc1[N+](=O)[O-],c1ccccc1,train
+418,"2,2',3,3'-PCB",Clc1cccc(-c2cccc(Cl)c2Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+419,phenylbutazone,CCCCC1C(=O)N(c2ccccc2)N(c2ccccc2)C1=O,O=C1CC(=O)N(c2ccccc2)N1c1ccccc1,test
+420,"2,6-Dinitrotoluene",Cc1c([N+](=O)[O-])cccc1[N+](=O)[O-],c1ccccc1,train
+421,Progesterone,CC(=O)C1CCC2C3CCC4=CC(=O)CCC4(C)C3CCC12C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+422,Chlorazine,CCN(CC)c1nc(Cl)nc(N(CC)CC)n1,c1ncncn1,train
+423,captafol,O=C1C2CC=CCC2C(=O)N1SC(Cl)(Cl)C(Cl)Cl,O=C1NC(=O)C2CC=CCC12,train
+424,"1,2,4-tribromobenzene",Brc1ccc(Br)c(Br)c1,c1ccccc1,train
+425,Oxazepam,O=C1Nc2ccc(Cl)cc2C(c2ccccc2)=NC1O,O=C1CN=C(c2ccccc2)c2ccccc2N1,validation
+426,Secobarbital,C=CCC1(C(C)CCC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+427,Carvacrol,Cc1ccc(C(C)C)cc1O,c1ccccc1,train
+428,rhodanine,O=C1CSC(=S)N1,O=C1CSC(=S)N1,train
+429,Morin,O=c1c(O)c(-c2ccc(O)cc2O)oc2cc(O)cc(O)c12,O=c1cc(-c2ccccc2)oc2ccccc12,train
+430,Kepone,O=C1C2(Cl)C3(Cl)C4(Cl)C(Cl)(Cl)C5(Cl)C3(Cl)C1(Cl)C5(Cl)C24Cl,O=C1C2C3C4CC5C3C1C5C42,train
+431,Disulfiram,CCN(CC)C(=S)SSC(=S)N(CC)CC,acyclic:CCN(CC)C(=S)SSC(=S)N(CC)CC,train
+432,Cyclohexane,C1CCCCC1,C1CCCCC1,train
+433,Dienochlor,ClC1=C(Cl)C(Cl)(C2(Cl)C(Cl)=C(Cl)C(Cl)=C2Cl)C(Cl)=C1Cl,C1=CC(C2C=CC=C2)C=C1,train
+434,chlordimeform,Cc1cc(Cl)ccc1N=CN(C)C,c1ccccc1,train
+435,Equilenin,CC12CCc3c(ccc4cc(O)ccc34)C1CCC2=O,O=C1CCC2c3ccc4ccccc4c3CCC12,train
+436,1-Octanol,CCCCCCCCO,acyclic:CCCCCCCCO,train
+437,Diethyl sulfide,CCSCC,acyclic:CCSCC,train
+438,"1,2-Dichloroethane",ClCCCl,acyclic:ClCCCl,validation
+439,2-Chloro-2-methylbutane,CCC(C)(C)Cl,acyclic:CCC(C)(C)Cl,train
+440,1-Chloro-2-bromoethane,ClCCBr,acyclic:ClCCBr,test
+441,p-Nitroaniline,Nc1ccc([N+](=O)[O-])cc1,c1ccccc1,train
+442,Lactose,OCC1OC(OC2C(CO)OC(O)C(O)C2O)C(O)C(O)C1O,C1CCC(OC2CCCOC2)OC1,train
+443,RTI 2,CCN1C(=O)c2cccnc2N(CC)c2ncccc21,O=C1Nc2cccnc2Nc2ncccc21,test
+444,Chlorobenzene,Clc1ccccc1,c1ccccc1,train
+445,1-Nonene ,C=CCCCCCCC,acyclic:C=CCCCCCCC,validation
+446,p-Bromoiodobenzene,Brc1ccc(I)cc1,c1ccccc1,train
+447,3-Methyl-3-pentanol,CCC(C)(O)CC,acyclic:CCC(C)(O)CC,validation
+448,Pentylbenzene,CCCCCc1ccccc1,c1ccccc1,train
+449,allantoin,NC(=O)NC1NC(=O)NC1=O,O=C1CNC(=O)N1,train
+450,Glafenine,O=C(OCC(O)CO)c1ccccc1Nc1ccnc2cc(Cl)ccc12,c1ccc(Nc2ccnc3ccccc23)cc1,train
+451,DDD,Clc1ccc(C(c2ccc(Cl)cc2)C(Cl)Cl)cc1,c1ccc(Cc2ccccc2)cc1,train
+452,testosterone acetate,CC(=O)OC1CCC2C3CCC4=CC(=O)CCC4(C)C3CCC12C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+453,1-Chloronapthalene,Clc1cccc2ccccc12,c1ccc2ccccc2c1,train
+454,RTI 19,CCN1c2ccccc2C(=O)N(C)c2ccccc21,O=C1Nc2ccccc2Nc2ccccc21,validation
+455,2-Hexanol,CCCCC(C)O,acyclic:CCCCC(C)O,validation
+456,Propylcyclopentane,CCCC1CCCC1,C1CCCC1,train
+457,Etomidate,CCOC(=O)c1cncn1C(C)c1ccccc1,c1ccc(Cn2ccnc2)cc1,train
+458,"3,4-Dichlorophenol",Oc1ccc(Cl)c(Cl)c1,c1ccccc1,train
+459,Cypermethrin,CC1(C)C(C=C(Cl)Cl)C1C(=O)OC(C#N)c1cccc(Oc2ccccc2)c1,O=C(OCc1cccc(Oc2ccccc2)c1)C1CC1,train
+460,Benzoxazole,c1ccc2ocnc2c1,c1ccc2ocnc2c1,test
+461,1-Pentanol,CCCCCO,acyclic:CCCCCO,train
+462,"N,N-Diethylaniline",CCN(CC)c1ccccc1,c1ccccc1,train
+463,"1,3-Difluorobenzene",Fc1cccc(F)c1,c1ccccc1,train
+464,3-chloropropionitrile,N#CCCCl,acyclic:N#CCCCl,train
+465,t-Pentylbenzene,CC(C)(C)Cc1ccccc1,c1ccccc1,train
+466,5-Ethyl-5-phenylbarbital,CCC1(c2ccccc2)C(=O)NC(=O)NC1=O,O=C1NC(=O)C(c2ccccc2)C(=O)N1,train
+467,o-Chloroiodobenzene,Clc1ccccc1I,c1ccccc1,train
+468,Benzotriazole,c1ccc2[nH]nnc2c1,c1ccc2[nH]nnc2c1,train
+469,Carbofuran,CNC(=O)Oc1cccc2c1OC(C)(C)C2,c1ccc2c(c1)CCO2,train
+470,"2,6-Dimethylphenol",Cc1cccc(C)c1O,c1ccccc1,train
+471,3-Methyl-2-butanol,CC(C)C(C)O,acyclic:CC(C)C(C)O,train
+472,benzhydrol,OC(c1ccccc1)c1ccccc1,c1ccc(Cc2ccccc2)cc1,train
+473,Methyl decanoate,CCCCCCCCCC(=O)OC,acyclic:CCCCCCCCCC(=O)OC,train
+474,Dicapthon,COP(=S)(OC)Oc1ccc([N+](=O)[O-])cc1Cl,c1ccccc1,train
+475,1-Bromo-2-methylpropane,CC(C)CBr,acyclic:CC(C)CBr,train
+476,Iodoethane,CCI,acyclic:CCI,train
+477,Pirimicarb,Cc1nc(N(C)C)nc(OC(=O)N(C)C)c1C,c1cncnc1,train
+478,1-Bromohexane,CCCCCCBr,acyclic:CCCCCCBr,validation
+479,2-Methylpentane,CCCC(C)C,acyclic:CCCC(C)C,train
+480,Tetrafluthrin,Cc1c(F)c(F)c(COC(=O)C2C(C=C(Cl)C(F)(F)F)C2(C)C)c(F)c1F,O=C(OCc1ccccc1)C1CC1,train
+481,Metolachlor,CCc1cccc(C)c1N(C(=O)CCl)C(C)COC,c1ccccc1,train
+482,nifuroxime,O=[N+]([O-])c1ccc(C=NO)o1,c1ccoc1,validation
+483,Fluvalinate,CC(C)C(Nc1ccc(C(F)(F)F)cc1Cl)C(=O)OC(C#N)c1cccc(Oc2ccccc2)c1,O=C(CNc1ccccc1)OCc1cccc(Oc2ccccc2)c1,validation
+484,Amitrole,Nc1nc[nH]n1,c1nc[nH]n1,train
+485,Tribromomethane,BrC(Br)Br,acyclic:BrC(Br)Br,train
+486,Trichlorfon,COP(=O)(OC)C(O)C(Cl)(Cl)Cl,acyclic:COP(=O)(OC)C(O)C(Cl)(Cl)Cl,train
+487,Phosalone,CCOP(=S)(OCC)SCn1c(=O)oc2cc(Cl)ccc21,O=c1[nH]c2ccccc2o1,train
+488,Phenylmethanol,OCc1ccccc1,c1ccccc1,train
+489,Coumatetralyl,O=c1oc2ccccc2c(O)c1C1CCCc2ccccc21,O=c1oc2ccccc2cc1C1CCCc2ccccc21,validation
+490,4-Bromophenol,Oc1ccc(Br)cc1,c1ccccc1,train
+491,2-Bromopropane,CC(C)Br,acyclic:CC(C)Br,train
+492,"2,2,4-Trimethylpentane",CC(C)CC(C)(C)C,acyclic:CC(C)CC(C)(C)C,train
+493,"1,3,5-Trinitrobenzene",O=[N+]([O-])c1cc([N+](=O)[O-])cc([N+](=O)[O-])c1,c1ccccc1,train
+494,Nimetazepam,CN1C(=O)CN=C(c2ccccc2)c2cc([N+](=O)[O-])ccc21,O=C1CN=C(c2ccccc2)c2ccccc2N1,validation
+495,Propane,CCC,acyclic:CCC,validation
+496,Minoxidil,Nc1cc(N2CCCCC2)nc(N)[n+]1[O-],c1cc(N2CCCCC2)nc[nH+]1,test
+497,1-aminoacridine,Nc1cccc2nc3ccccc3cc12,c1ccc2nc3ccccc3cc2c1,validation
+498,Benzo(k)fluoranthene,c1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12,c1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12,train
+499,Dicofol,OC(c1ccc(Cl)cc1)(c1ccc(Cl)cc1)C(Cl)(Cl)Cl,c1ccc(Cc2ccccc2)cc1,train
+500,Acenapthene,c1cc2c3c(cccc3c1)CC2,c1cc2c3c(cccc3c1)CC2,train
+501,Dialifos,CCOP(=S)(OCC)SC(CCl)N1C(=O)c2ccccc2C1=O,O=C1NC(=O)c2ccccc21,validation
+502,"1,4-Dibromobenzene",Brc1ccc(Br)cc1,c1ccccc1,train
+503,Methazole,Cn1c(=O)on(-c2ccc(Cl)c(Cl)c2)c1=O,O=c1[nH]c(=O)n(-c2ccccc2)o1,test
+504,p-Phenylphenol,Oc1ccc(-c2ccccc2)cc1,c1ccc(-c2ccccc2)cc1,train
+505,pyracarbolid,CC1=C(C(=O)Nc2ccccc2)CCCO1,O=C(Nc1ccccc1)C1=COCCC1,train
+506,Ethyl vinyl ether,C=COCC,acyclic:C=COCC,train
+507,1-Butyne,C#CCC,acyclic:C#CCC,validation
+508,4-methoxypteridine,COc1ncnc2nccnc12,c1cnc2ncncc2n1,test
+509,3-Methyl-3-heptanol,CCCCC(C)(O)CC,acyclic:CCCCC(C)(O)CC,train
+510,"1,4-Dichlorobenzene",Clc1ccc(Cl)cc1,c1ccccc1,train
+511,3-Ethanoyloxymethylphenytoin,CC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+512,"Sparsomycin (3,8mg/ml)",CSCS(=O)CC(CO)NC(=O)C=Cc1c(C)[nH]c(=O)[nH]c1=O,O=c1cc[nH]c(=O)[nH]1,train
+513,3-methylindole,Cc1c[nH]c2ccccc12,c1ccc2[nH]ccc2c1,test
+514,2-methoxypteridine,COc1ncc2nccnc2n1,c1cnc2ncncc2n1,test
+515,Dioxacarb,CNC(=O)Oc1ccccc1C1OCCO1,c1ccc(C2OCCO2)cc1,train
+516,isocarbamid,CC(C)CNC(=O)N1CCNC1=O,O=C1NCCN1,train
+517,Acetonitrile,CC#N,acyclic:CC#N,validation
+518,Fenoxycarb,CCOC(=O)NCCOc1ccc(Oc2ccccc2)cc1,c1ccc(Oc2ccccc2)cc1,train
+519,acetyl sulfisoxazole,CC(=O)N(c1onc(C)c1C)S(=O)c1ccc(N)cc1,O=S(Nc1ccno1)c1ccccc1,validation
+520,"1,1,1,2-Tetrachloroethane",ClCC(Cl)(Cl)Cl,acyclic:ClCC(Cl)(Cl)Cl,train
+521,1-Butanol,CCCCO,acyclic:CCCCO,train
+522,Siduron,CC1CCCCC1NC(=O)Nc1ccccc1,O=C(Nc1ccccc1)NC1CCCCC1,train
+523,"1,3,5-Trichlorobenzene",Clc1cc(Cl)cc(Cl)c1,c1ccccc1,train
+524,Furfural,O=Cc1ccco1,c1ccoc1,validation
+525,3-Methylbutan-1-ol,CC(C)CCO,acyclic:CC(C)CCO,train
+526,piperonal,O=Cc1ccc2c(c1)OCO2,c1ccc2c(c1)OCO2,train
+527,2-Methylpropene,C=C(C)C,acyclic:C=C(C)C,train
+528,Benzaldehyde,O=Cc1ccccc1,c1ccccc1,train
+529,"2,3-Dimethyl-1,3-Butadiene",C=C(C)C(=C)C,acyclic:C=C(C)C(=C)C,train
+530,Benfuracarb,CCOC(=O)CCN(SN(C)C(=O)Oc1cccc2c1OC(C)(C)C2)C(C)C,c1ccc2c(c1)CCO2,train
+531,RTI 10,CN1C(=O)c2cccnc2Oc2ccccc21,O=C1Nc2ccccc2Oc2ncccc21,train
+532,Fluorene ,c1ccc2c(c1)Cc1ccccc1-2,c1ccc2c(c1)Cc1ccccc1-2,train
+533,Methylcyclohexane ,CC1CCCCC1,C1CCCCC1,train
+534,sulfaguanidine,N=C(N)NS(=O)(=O)c1ccc(N)cc1,c1ccccc1,train
+535,Methylparaben,COC(=O)c1ccc(O)cc1,c1ccccc1,train
+536,2-Methyltetrahydrofurane,CC1CCCO1,C1CCOC1,train
+537,Santonin,CC1=C2C3OC(=O)C(C)C3CCC2(C)C=CC1=O,O=C1C=CC2CCC3CC(=O)OC3C2=C1,train
+538,Salicin,OCc1ccccc1OC1OC(CO)C(O)C(O)C1O,c1ccc(OC2CCCCO2)cc1,train
+539,1-Iodopropane,CCCI,acyclic:CCCI,train
+540,Ametryn,CCNc1nc(NC(C)C)nc(SC)n1,c1ncncn1,train
+541,1-Propanol,CCCO,acyclic:CCCO,train
+542,Hydroxyprogesterone-17a,CC(=O)C1(O)CCC2C3CCC4=CC(=O)CCC4(C)C3CCC21C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+543,2-Pentanol,CCCC(C)O,acyclic:CCCC(C)O,train
+544,benzoin,O=C(c1ccccc1)C(O)c1ccccc1,O=C(Cc1ccccc1)c1ccccc1,train
+545,"2,4-Dimethylphenol",Cc1ccc(O)c(C)c1,c1ccccc1,train
+546,m-Chloronitrobenzene ,O=[N+]([O-])c1cccc(Cl)c1,c1ccccc1,train
+547,ampyrone,Cc1c(N)c(=O)n(-c2ccccc2)n1C,O=c1cc[nH]n1-c1ccccc1,train
+548,"2,2',4,5'-PCB",Clc1ccc(-c2cc(Cl)ccc2Cl)c(Cl)c1,c1ccc(-c2ccccc2)cc1,train
+549,"Hexachloro-1,3-butadiene",ClC(Cl)=C(Cl)C(Cl)=C(Cl)Cl,acyclic:ClC(Cl)=C(Cl)C(Cl)=C(Cl)Cl,train
+550,Terbutryn,CCNc1nc(NC(C)(C)C)nc(SC)n1,c1ncncn1,train
+551,3-Methyl-2-pentanol,CCC(C)CCO,acyclic:CCC(C)CCO,train
+552,2-methylpteridine,Cc1ncc2nccnc2n1,c1cnc2ncncc2n1,test
+553,Danazol,C#CC1(O)CCC2C3CCC4=Cc5oncc5CC4(C)C3CCC21C,C1=C2CCC3C4CCCC4CCC3C2Cc2cnoc21,train
+554,1-Iodobutane,CCCCI,acyclic:CCCCI,train
+555,2-Bromonapthalene,Brc1ccc2ccccc2c1,c1ccc2ccccc2c1,train
+556,"Digoxin (L1=41,8mg/mL, L2=68,2mg/mL, Z=40,1mg/mL)",CC1OC(OC2C(O)CC(OC3C(O)CC(OC4CCC5(C)C(CCC6C5CC(O)C5(C)C(C7=CC(=O)OC7)CCC65O)C4)OC3C)OC2C)CC(O)C1O,O=C1C=C(C2CCC3C2CCC2C4CCC(OC5CCC(OC6CCC(OC7CCCCO7)CO6)CO5)CC4CCC23)CO1,train
+557,Benzyltrifluoride,FC(F)(F)c1ccccc1,c1ccccc1,train
+558,Dihexyl phthalate,CCCCCCOC(=O)c1ccccc1C(=O)OCCCCCC,c1ccccc1,train
+559,Dibenzothiophene,c1ccc2c(c1)sc1ccccc12,c1ccc2c(c1)sc1ccccc12,train
+560,"2,3',4,4'-PCB",Clc1ccc(-c2ccc(Cl)c(Cl)c2Cl)c(Cl)c1,c1ccc(-c2ccccc2)cc1,train
+561,"2,2',3,3',4,4'-PCB",Clc1ccc(-c2ccc(Cl)c(Cl)c2Cl)c(Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+562,Warfarin,CC(=O)CC(c1ccccc1)c1c(O)c2ccccc2oc1=O,O=c1oc2ccccc2cc1Cc1ccccc1,train
+563,hydrobenzoin,OC(c1ccccc1)C(O)c1ccccc1,c1ccc(CCc2ccccc2)cc1,validation
+564,Dimethyl phthalate,COC(=O)c1ccccc1C(=O)OC,c1ccccc1,train
+565,Ethyl octanoate,CCCCCCCC(=O)OCC,acyclic:CCCCCCCC(=O)OCC,validation
+566,Diethyldisulfide,CCSSCC,acyclic:CCSSCC,train
+567,"1,2-Diethoxyethane ",CCOCCOCC,acyclic:CCOCCOCC,train
+568,"1,2,4,5-Tetrachlorobenzene",Clc1cc(Cl)c(Cl)cc1Cl,c1ccccc1,train
+569,p-benzidine,Nc1ccc(-c2ccc(N)cc2)cc1,c1ccc(-c2ccccc2)cc1,train
+570,1-Heptene,C=CCCCCC,acyclic:C=CCCCCC,train
+571,Ethirimol,CCCCc1c(C)nc(NCC)[nH]c1=O,O=c1ccnc[nH]1,train
+572,Pentobarbital,CCCC(C)C1(CC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+573,o-Chloroaniline,Nc1ccccc1Cl,c1ccccc1,train
+574,3-Chloroanisole,COc1cccc(Cl)c1,c1ccccc1,train
+575,Pebulate,CCCCN(CC)C(=O)SCCC,acyclic:CCCCN(CC)C(=O)SCCC,train
+576,Butyl acetate,CCCCOC=O,acyclic:CCCCOC=O,validation
+577,Prednisolone,CC12C=CC(=O)C=C1CCC1C2C(O)CC2(C)C1CCC2(O)C(=O)CO,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+578,Bromodichloromethane,ClC(Cl)Br,acyclic:ClC(Cl)Br,train
+579,adrenosterone,CC12CC(=O)C3C(CCC4=CC(=O)CCC43C)C1CCC2=O,O=C1C=C2CCC3C4CCC(=O)C4CC(=O)C3C2CC1,train
+580,p-terphenyl,c1ccc(-c2ccc(-c3ccccc3)cc2)cc1,c1ccc(-c2ccc(-c3ccccc3)cc2)cc1,train
+581,p-Hydroxybenzaldehyde ,O=Cc1ccc(O)cc1,c1ccccc1,train
+582,Bromomethane,CBr,acyclic:CBr,train
+583,Perfluidone,Cc1cc(S(=O)(=O)c2ccccc2)ccc1NS(=O)(=O)C(F)(F)F,O=S(=O)(c1ccccc1)c1ccccc1,train
+584,Coumachlor,CC(=O)CC(c1ccc(Cl)cc1)c1c(O)c2ccccc2oc1=O,O=c1oc2ccccc2cc1Cc1ccccc1,train
+585,2-Ethylnaphthalene,CCc1ccc2ccccc2c1,c1ccc2ccccc2c1,train
+586,5-methylcytosine,Cc1c[nH]c(=O)nc1N,O=c1nccc[nH]1,train
+587,"2,3,4,5,6-PCB",Clc1c(Cl)c(Cl)c(-c2ccccc2)c(Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+588,benodanil,O=C(Nc1ccccc1)c1ccccc1I,O=C(Nc1ccccc1)c1ccccc1,test
+589,Riboflavin,Cc1cc2nc3c(=O)[nH]c(=O)nc-3n(CC(O)C(O)C(O)CO)c2cc1C,O=c1nc2[nH]c3ccccc3nc-2c(=O)[nH]1,train
+590,o-Fluorobromobenzene,Fc1ccccc1Br,c1ccccc1,train
+591,"2,4-Dichlorophenol ",Oc1ccc(Cl)cc1Cl,c1ccccc1,train
+592,Permethrin,CC1(C)C(C=C(Cl)Cl)C1C(=O)OCc1cccc(Oc2ccccc2)c1,O=C(OCc1cccc(Oc2ccccc2)c1)C1CC1,train
+593,piroxicam,CN1C(C(=O)Nc2ccccn2)=C(O)c2ccccc2S1(=O)=O,O=C(Nc1ccccn1)C1=Cc2ccccc2S(=O)(=O)N1,test
+594,3-Propanoyloxymethylphenytoin,CCC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+595,Cyclopentane ,C1CCCC1,C1CCCC1,train
+596,o-Toluidine,Cc1ccccc1N,c1ccccc1,train
+597,Estragole,C=CCc1ccc(OC)cc1,c1ccccc1,train
+598,karbutilate,CN(C)C(=O)Nc1cccc(OC(=O)NC(C)(C)C)c1,c1ccccc1,train
+599,3-Methyl-1-Butene,C=CC(C)C,acyclic:C=CC(C)C,train
+600,2-Hydroxypyridine,Oc1ccccn1,c1ccncc1,train
+601,Ethane,CC,acyclic:CC,validation
+602,"1,2-Dichlorobenzene",Clc1ccccc1Cl,c1ccccc1,train
+603,mercaptobenzothiazole,Sc1nc2ccccc2s1,c1ccc2scnc2c1,train
+604,"2,2',3,3',4,4',5,5',6,6'-PCB",Clc1c(Cl)c(Cl)c(-c2c(Cl)c(Cl)c(Cl)c(Cl)c2Cl)c(Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+605,Methoxsalen,COc1c2occc2cc2ccc(=O)oc12,O=c1ccc2cc3ccoc3cc2o1,train
+606,Acetamide,CC(N)=O,acyclic:CC(N)=O,test
+607,1-Methylnaphthalene,Cc1cccc2ccccc12,c1ccc2ccccc2c1,train
+608,Napropamide,CCN(CC)C(=O)C(C)Oc1cccc2ccccc12,c1ccc2ccccc2c1,train
+609,"3,3-Dimethyl-2-butanol",CC(O)C(C)(C)C,acyclic:CC(O)C(C)(C)C,train
+610,Methyl pentanoate,CCCC(=O)OCC,acyclic:CCCC(=O)OCC,test
+611,Menadione,CC1=CC(=O)c2ccccc2C1=O,O=C1C=CC(=O)c2ccccc21,train
+612,Phenanthrene,c1ccc2c(c1)ccc1ccccc12,c1ccc2c(c1)ccc1ccccc12,train
+613,"2,4-Dimethylpyridine",Cc1ccnc(C)c1,c1ccncc1,train
+614,1-Nonanol,CCCCCCCCCO,acyclic:CCCCCCCCCO,test
+615,Dibromomethane,BrCBr,acyclic:BrCBr,train
+616,Dexamethasone,CC1CC2C3CCC4=CC(=O)C=CC4(C)C3(F)C(O)CC2(C)C1(O)C(=O)CO,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+617,"2,6-Dimethylnaphthalene ",Cc1ccc2cc(C)ccc2c1,c1ccc2ccccc2c1,train
+618,Butylate,CCSC(=O)N(CC(C)C)CC(C)C,acyclic:CCSC(=O)N(CC(C)C)CC(C)C,train
+619,nitroglycerin,O=[N+]([O-])OCC(CO[N+](=O)[O-])O[N+](=O)[O-],acyclic:O=[N+]([O-])OCC(CO[N+](=O)[O-])O[N+](=O)[O-],train
+620,m-Nitroaniline,Nc1cccc([N+](=O)[O-])c1,c1ccccc1,train
+621,1-Chlorobutane,CCCCCl,acyclic:CCCCCl,train
+622,triforine,O=CNC(N1C=CN(C(NC=O)C(Cl)(Cl)Cl)C=C1)C(Cl)(Cl)Cl,C1=CNC=CN1,train
+623,Fluridone,Cn1cc(-c2ccccc2)c(=O)c(-c2cccc(C(F)(F)F)c2)c1,O=c1c(-c2ccccc2)c[nH]cc1-c1ccccc1,train
+624,6-aminochrysene,Nc1cc2c3ccccc3ccc2c2ccccc12,c1ccc2c(c1)ccc1c3ccccc3ccc21,train
+625,Estrone,CC12CCC3c4ccc(O)cc4CCC3C1CCC2=O,O=C1CCC2C1CCC1c3ccccc3CCC12,train
+626,RTI 17,CCN1c2ccccc2N(C)C(=S)c2cccnc21,S=C1Nc2ccccc2Nc2ncccc21,train
+627,"1,2-Propylene oxide",CC1CO1,C1CO1,train
+628,Nitrazepam,O=C1CN=C(c2ccccc2)c2cc([N+](=O)[O-])ccc2N1,O=C1CN=C(c2ccccc2)c2ccccc2N1,validation
+629,"1,3-diethylthiourea",CCNC(=S)NCC,acyclic:CCNC(=S)NCC,train
+630,"2,3,5-Trichlorophenol",Oc1cc(Cl)cc(Cl)c1Cl,c1ccccc1,train
+631,Propyl propanoate,CCCCC(=O)OC,acyclic:CCCCC(=O)OC,train
+632,Aniline ,Nc1ccccc1,c1ccccc1,train
+633,"1,5-Dimethlnapthalene",Cc1cccc2c(C)cccc12,c1ccc2ccccc2c1,train
+634,hydrochlorothiazide,NS(=O)(=O)c1cc2c(cc1Cl)NCNS2(=O)=O,O=S1(=O)NCNc2ccccc21,validation
+635,Acenapthylene,C1=Cc2cccc3cccc1c23,C1=Cc2cccc3cccc1c23,validation
+636,Ethyl butyrate,CCCCCOC(=O)CC,acyclic:CCCCCOC(=O)CC,train
+637,Atratone,CCNc1nc(NC(C)C)nc(OC)n1,c1ncncn1,train
+638,Benzo(a)pyrene,c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34,c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34,train
+639,Bromoethane,CCBr,acyclic:CCBr,validation
+640,3-Hexyne,CCC#CCC,acyclic:CCC#CCC,train
+641,Digitoxin,CC1OC(OC2C(O)CC(OC3C(O)CC(OC4CCC5(C)C(CCC6C5CCC5(C)C(C7=CC(=O)OC7)CCC65O)C4)OC3C)OC2C)CC(O)C1O,O=C1C=C(C2CCC3C2CCC2C4CCC(OC5CCC(OC6CCC(OC7CCCCO7)CO6)CO5)CC4CCC23)CO1,train
+642,2-Methyl-1-Butene,C=C(C)CC,acyclic:C=C(C)CC,test
+643,8-quinolinol,Oc1cccc2cccnc12,c1ccc2ncccc2c1,train
+644,"1,2,3,4-Tetrahydronapthalene",c1ccc2c(c1)CCCC2,c1ccc2c(c1)CCCC2,train
+645,phenolphthalein,O=C1OC(c2ccc(O)cc2)(c2ccc(O)cc2)c2ccccc21,O=C1OC(c2ccccc2)(c2ccccc2)c2ccccc21,train
+646,"1,3,5-Tribromobenzene",Brc1cc(Br)cc(Br)c1,c1ccccc1,train
+647,Ronnel,COP(=S)(OC)Oc1cc(Cl)c(Cl)cc1Cl,c1ccccc1,train
+648,methylthiouracil,Cc1cc(=O)[nH]c(=S)[nH]1,O=c1cc[nH]c(=S)[nH]1,train
+649,Eugenol,C=CCc1ccc(O)c(OC)c1,c1ccccc1,train
+650,5-Allyl-5-isopropylbarbital,C=CCC1(C(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+651,Pyrene,c1cc2ccc3cccc4ccc(c1)c2c34,c1cc2ccc3cccc4ccc(c1)c2c34,train
+652,"1,1-Diethoxyethane ",CCOC(C)OCC,acyclic:CCOC(C)OCC,train
+653,Clomazone,CC1(C)CON(Cc2ccccc2Cl)C1=O,O=C1CCON1Cc1ccccc1,train
+654,2-Butoxyethanol,CCCCOCCO,acyclic:CCCCOCCO,test
+655,Quintozene,O=[N+]([O-])c1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl,c1ccccc1,train
+656,Androsterone,CC12CCC3C(CCC4CC(O)CCC43C)C1CCC2=O,O=C1CCC2C1CCC1C3CCCCC3CCC21,train
+657,Flurochloridone,O=C1C(Cl)C(CCl)CN1c1cccc(C(F)(F)F)c1,O=C1CCCN1c1ccccc1,test
+658,Quinoline,c1ccc2ncccc2c1,c1ccc2ncccc2c1,train
+659,methyl gallate,COC(=O)c1cc(O)c(O)c(O)c1,c1ccccc1,train
+660,fluconazole,OC(Cn1cncn1)(Cn1cncn1)c1ccc(F)cc1F,c1ccc(C(Cn2cncn2)Cn2cncn2)cc1,test
+661,Chlorzoxazone,O=c1[nH]c2cc(Cl)ccc2o1,O=c1[nH]c2ccccc2o1,train
+662,"2,2',3,4,4',5',6-PCB",Clc1ccc(-c2c(Cl)c(Cl)c(Cl)c(Cl)c2Cl)c(Cl)c1,c1ccc(-c2ccccc2)cc1,train
+663,alloxan,O=C1NC(=O)C(=O)C(=O)N1,O=C1NC(=O)C(=O)C(=O)N1,train
+664,"1,3-Dichloropropane",ClCCCCl,acyclic:ClCCCCl,train
+665,m-Fluorobromobenzene,Fc1cccc(Br)c1,c1ccccc1,train
+666,p-Chlorobromobenzene,Clc1ccc(Br)cc1,c1ccccc1,train
+667,"2,3-Dimethylbutane",CC(C)C(C)C,acyclic:CC(C)C(C)C,train
+668,1-Butene,C=CCC,acyclic:C=CCC,test
+669,"2,2',3,4,5,5'-PCB",Clc1ccc(Cl)c(-c2cc(Cl)c(Cl)c(Cl)c2Cl)c1,c1ccc(-c2ccccc2)cc1,train
+670,cytosine,Nc1cc[nH]c(=O)n1,O=c1nccc[nH]1,train
+671,"1,1,2-Trichlorotrifluoroethane",FC(F)(Cl)C(F)(Cl)Cl,acyclic:FC(F)(Cl)C(F)(Cl)Cl,test
+672,Propionitrile,CCC#N,acyclic:CCC#N,train
+673,"O,P'-DDD",Clc1ccc(C(c2ccccc2Cl)C(Cl)Cl)cc1,c1ccc(Cc2ccccc2)cc1,train
+674,o-Nitroanisole,COc1ccccc1[N+](=O)[O-],c1ccccc1,train
+675,Prasterone,CC12CCC3C(CC=C4CC(O)CCC43C)C1CCC2=O,O=C1CCC2C1CCC1C3CCCCC3=CCC21,train
+676,Procymidone,CC12CC1(C)C(=O)N(c1cc(Cl)cc(Cl)c1)C2=O,O=C1C2CC2C(=O)N1c1ccccc1,train
+677,Benzo[ghi]perylene,c1cc2ccc3ccc4ccc5cccc6c(c1)c2c3c4c56,c1cc2ccc3ccc4ccc5cccc6c(c1)c2c3c4c56,test
+678,Dinoseb,CCC(C)c1cc([N+](=O)[O-])cc([N+](=O)[O-])c1O,c1ccccc1,train
+679,meconin,COC1=C(OC)C2C(=O)OCC2C=C1,O=C1OCC2C=CC=CC12,validation
+680,Glycerol,OCC(O)CO,acyclic:OCC(O)CO,validation
+681,Guaiacol,COc1ccccc1O,c1ccccc1,train
+682,chlorpyrifos,CCOP(=S)(OCC)Oc1nc(Cl)c(Cl)cc1Cl,c1ccncc1,train
+683,9-Methylanthracene,Cc1c2ccccc2cc2ccccc12,c1ccc2cc3ccccc3cc2c1,train
+684,Antipyrene,Cc1cc(=O)n(-c2ccccc2)n1C,O=c1cc[nH]n1-c1ccccc1,train
+685,Methyl butyl ether ,CCCCOC,acyclic:CCCCOC,test
+686,7-methylpteridine,Cc1cnc2cncnc2n1,c1cnc2ncncc2n1,test
+687,simazine,CCNc1nc(Cl)nc(NCC)n1,c1ncncn1,train
+688,"N,N-Dimethylacetamide",CC(=O)N(C)C,acyclic:CC(=O)N(C)C,train
+689,Simetryn,CSc1nc(N(C)C)nc(N(C)C)n1,c1ncncn1,train
+690,Ethylene,C=C,acyclic:C=C,test
+691,"3,3-Dimethyl-1-butanol",CC(C)(C)CCO,acyclic:CC(C)(C)CCO,train
+692,5-Allyl-5-ethylbarbital,C=CCC1(CC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+693,"2,3,4-Trichlorophenol",Oc1ccc(Cl)c(Cl)c1Cl,c1ccccc1,train
+694,Anisole,COc1ccccc1,c1ccccc1,train
+695,chloropropylate,CC(C)OC(=O)C(O)(c1ccc(Cl)cc1)c1cccc(Cl)c1,c1ccc(Cc2ccccc2)cc1,train
+696,aldosterone,CC12CCC(=O)C=C1CCC1C2C(O)CC2(C=O)C(C(=O)CO)CCC12,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+697,Difenoxuron,COc1ccc(Oc2ccc(NC(=O)N(C)C)cc2)cc1,c1ccc(Oc2ccccc2)cc1,train
+698,4-Ethyltoluene,CCc1ccc(C)cc1,c1ccccc1,train
+699,Diisopropylsulfide,CC(C)SC(C)C,acyclic:CC(C)SC(C)C,test
+700,"1,3-Dinitrobenzene",O=[N+]([O-])c1cccc([N+](=O)[O-])c1,c1ccccc1,train
+701,Ethion,CCOP(=S)(OCC)SCSP(=S)(OCC)OCC,acyclic:CCOP(=S)(OCC)SCSP(=S)(OCC)OCC,validation
+702,probarbital,CCC1(C(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+703,cortisone acetate,CC(=O)OCC(=O)C1(O)CCC2C3CCC4=CC(=O)CCC4(C)C3C(=O)CC21C,O=C1C=C2CCC3C4CCCC4CC(=O)C3C2CC1,train
+704,Metronidazole,Cc1ncc([N+](=O)[O-])n1CCO,c1c[nH]cn1,validation
+705,p-Chloroaniline,Nc1ccc(Cl)cc1,c1ccccc1,train
+706,"2,2-Dimethylpentanol",CCCC(C)(C)CO,acyclic:CCCC(C)(C)CO,validation
+707,Furane,c1ccoc1,c1ccoc1,validation
+708,Methoproptryne,COCCCNc1nc(NC(C)C)nc(SC)n1,c1ncncn1,train
+709,Norea,CN(C)C(=O)NC1CC2CC1C1CCCC21,C1CC2C3CCC(C3)C2C1,validation
+710,t-Butylbenzene ,CC(C)(C)c1ccccc1,c1ccccc1,train
+711,kebuzone,CC(=O)CCC1C(=O)N(c2ccccc2)N(c2ccccc2)C1=O,O=C1CC(=O)N(c2ccccc2)N1c1ccccc1,test
+712,prednisolone acetate,CC(=O)OCC(=O)C1(O)CCC2C3CCC4=CC(=O)C=CC4(C)C3C(O)CC21C,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+713,Methyl propyl ether ,CCCOC,acyclic:CCCOC,train
+714,Isopropyl acetate,CC(=O)OC(C)C,acyclic:CC(=O)OC(C)C,test
+715,Bromobenzene,Brc1ccccc1,c1ccccc1,train
+716,Ethyl-p-hydroxybenzoate ,CCOC(=O)c1ccc(O)cc1,c1ccccc1,train
+717,3-Butanoyloxymethylphenytoin,CCCC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O,O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1,train
+718,testosterone propionate,CCC(=O)OC1CCC2C3CCC4=CC(=O)CCC4(C)C3CCC12C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+719,Coronene,c1cc2ccc3ccc4ccc5ccc6ccc1c1c2c3c4c5c61,c1cc2ccc3ccc4ccc5ccc6ccc1c1c2c3c4c5c61,train
+720,allopurinol,O=c1[nH]cnc2[nH]ncc12,O=c1[nH]cnc2[nH]ncc12,train
+721,Chloroethylene,C=CCl,acyclic:C=CCl,train
+722,diphenamid,CN(C)C(=O)C(c1ccccc1)c1ccccc1,c1ccc(Cc2ccccc2)cc1,train
+723,Tetrabromomethane,BrC(Br)(Br)Br,acyclic:BrC(Br)(Br)Br,train
+724,RTI 22,CCN1c2cc(N(C)C)cc(C)c2NC(=O)c2cccnc21,O=C1Nc2ccccc2Nc2ncccc21,train
+725,phthalimide,O=C1NC(=O)c2ccccc21,O=C1NC(=O)c2ccccc21,validation
+726,Fenarimol,OC(c1ccc(Cl)cc1)(c1cncnc1)c1ccccc1Cl,c1ccc(C(c2ccccc2)c2cncnc2)cc1,train
+727,Methyl benzoate ,COC(=O)c1ccccc1,c1ccccc1,train
+728,1-methyluracil,Cn1ccc(=O)[nH]c1=O,O=c1cc[nH]c(=O)[nH]1,train
+729,oxyphenbutazone,CCCCC1C(=O)N(c2ccccc2)N(c2ccc(O)cc2)C1=O,O=C1CC(=O)N(c2ccccc2)N1c1ccccc1,test
+730,"2,2',3,5'-PCB",Clc1ccc(Cl)c(-c2cccc(Cl)c2Cl)c1,c1ccc(-c2ccccc2)cc1,train
+731,Quinethazone,CCC1NC(=O)c2cc(S(N)(=O)=O)c(Cl)cc2N1,O=C1NCNc2ccccc21,train
+732,Diuron,CN(C)C(=O)Nc1ccc(Cl)c(Cl)c1,c1ccccc1,train
+733,Cyclopentene ,C1=CCCC1,C1=CCCC1,train
+734,alloxantin,O=C1NC(=O)C(O)(C2(O)C(=O)NC(=O)NC2=O)C(=O)N1,O=C1NC(=O)C(C2C(=O)NC(=O)NC2=O)C(=O)N1,train
+735,Nonane,CCCCCCCCC,acyclic:CCCCCCCCC,train
+736,2-Chlorophenol,Oc1ccccc1Cl,c1ccccc1,train
+737,5-Methylchrysene,Cc1cc2ccccc2c2ccc3ccccc3c12,c1ccc2c(c1)ccc1c3ccccc3ccc21,train
+738,Phenetole,CCOc1ccccc1,c1ccccc1,train
+739,ethyl cinnamate,CCOC(=O)C=Cc1ccccc1,c1ccccc1,train
+740,Terbacil,Cc1[nH]c(=O)n(C(C)(C)C)c(=O)c1Cl,O=c1cc[nH]c(=O)[nH]1,train
+741,Clonazepam,O=C1CN=C(c2ccccc2Cl)c2cc([N+](=O)[O-])ccc2N1,O=C1CN=C(c2ccccc2)c2ccccc2N1,validation
+742,p-Toluenesulfonamide ,Cc1ccc(S(N)(=O)=O)cc1,c1ccccc1,train
+743,Chlorbufam,C#CC(C)OC(=O)Nc1cccc(Cl)c1,c1ccccc1,train
+744,2-Methylheptane,CCCCCC(C)C,acyclic:CCCCCC(C)C,validation
+745,Cyhalothrin,CC1(C)C(C=C(Cl)C(F)(F)F)C1C(=O)OC(C#N)c1cccc(Oc2ccccc2)c1,O=C(OCc1cccc(Oc2ccccc2)c1)C1CC1,train
+746,Apazone,CCCC1C(=O)N2C(N(C)C)=Nc3ccc(C)cc3N2C1=O,O=C1CC(=O)N2c3ccccc3N=CN12,train
+747,Diazepam,CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21,O=C1CN=C(c2ccccc2)c2ccccc2N1,validation
+748,2-Methyl-3-pentanol,CCC(O)C(C)C,acyclic:CCC(O)C(C)C,train
+749,fensulfothion,CCOP(=S)(OCC)Oc1ccc(S(C)=O)cc1,c1ccccc1,train
+750,borneol,CC1(C)C2CCC1(C)C(O)C2,C1CC2CCC1C2,test
+751,Testosterone,CC12CCC(=O)C=C1CCC1C2CCC2(C)C(O)CCC12,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+752,Heptane,CCCCCCC,acyclic:CCCCCCC,train
+753,1-Napthol,Oc1cccc2ccccc12,c1ccc2ccccc2c1,train
+754,"cis-1,2-Dimethylcyclohexane",CC1CCCCC1C,C1CCCCC1,train
+755,Trimazosin,COc1cc2c(N)nc(N3CCN(C(=O)OCC(C)(C)O)CC3)nc2c(OC)c1OC,c1ccc2nc(N3CCNCC3)ncc2c1,train
+756,Cholanthrene,c1cc2c3c(c4ccc5ccccc5c4cc3c1)CC2,c1cc2c3c(c4ccc5ccccc5c4cc3c1)CC2,train
+757,Medrogestone,CC(=O)C1(C)CCC2C3C=C(C)C4=CC(=O)CCC4(C)C3CCC21C,O=C1C=C2C=CC3C4CCCC4CCC3C2CC1,test
+758,2-Heptanone,CCCCCC(C)=O,acyclic:CCCCCC(C)=O,validation
+759,Acephate,COP(=O)(NC(C)=O)SC,acyclic:COP(=O)(NC(C)=O)SC,test
+760,DEF,CCCCSP(=O)(SCCCC)SCCCC,acyclic:CCCCSP(=O)(SCCCC)SCCCC,train
+761,phthalamide,O=C1NC(=O)C2C=CC=CC12,O=C1NC(=O)C2C=CC=CC12,validation
+762,Trichlomethiazide,NS(=O)(=O)c1cc2c(cc1Cl)NC(C(Cl)Cl)NS2(=O)=O,O=S1(=O)NCNc2ccccc21,validation
+763,2-Methy-2-Butene,CC=C(C)C,acyclic:CC=C(C)C,train
+764,"1,2,4-Trimethylbenzene",Cc1ccc(C)c(C)c1,c1ccccc1,train
+765,"2,4,5-Trichlorophenol ",Oc1cc(Cl)c(Cl)cc1Cl,c1ccccc1,train
+766,phenanthridine,c1ccc2c(c1)cnc1ccccc12,c1ccc2c(c1)cnc1ccccc12,test
+767,3-Methyl-3-hexanol,CCCC(C)(O)CC,acyclic:CCCC(C)(O)CC,test
+768,Octane,CCCCCCCC,acyclic:CCCCCCCC,train
+769,Anthracene,c1ccc2cc3ccccc3cc2c1,c1ccc2cc3ccccc3cc2c1,train
+770,Phenylhydrazine,NNc1ccccc1,c1ccccc1,train
+771,Propionaldehyde,CCC=O,acyclic:CCC=O,train
+772,Cyclooctane,C1CCCCCCC1,C1CCCCCCC1,train
+773,"5,5-Diallylbarbital",C=CCC1(CC=C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+774,Trichloromethane,ClC(Cl)Cl,acyclic:ClC(Cl)Cl,train
+775,thiouracil,O=c1ccnc(S)[nH]1,O=c1ccnc[nH]1,train
+776,Pencycuron,O=C(Nc1ccccc1)N(Cc1ccc(Cl)cc1)C1CCCC1,O=C(Nc1ccccc1)N(Cc1ccccc1)C1CCCC1,train
+777,1-Methylcyclohexene ,CC1=CCCCC1,C1=CCCCC1,train
+778,2-Ethylhexanal,CCCCC(C=O)CC,acyclic:CCCCC(C=O)CC,test
+779,Khellin,COc1c2occc2c(OC)c2c(=O)cc(C)oc12,O=c1ccoc2cc3occc3cc12,train
+780,5-Ethyl-5-(3-methylbutyl)barbital,CCC1(CCC(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+781,Benzo(j)fluoranthene,c1ccc2c3c(ccc2c1)-c1cccc2cccc-3c12,c1ccc2c3c(ccc2c1)-c1cccc2cccc-3c12,train
+782,2-Ethylbutanal,CCC(C=O)CC,acyclic:CCC(C=O)CC,train
+783,Dipropyl ether,CCCOCCC,acyclic:CCCOCCC,train
+784,1-Tetradecanol,CCCCCCCCCCCCCCO,acyclic:CCCCCCCCCCCCCCO,test
+785,"2,3,6-Trichlorophenol",Oc1c(Cl)ccc(Cl)c1Cl,c1ccccc1,train
+786,Urea,NC(N)=O,acyclic:NC(N)=O,train
+787,1-Pentyne,C#CCCC,acyclic:C#CCCC,train
+788,"1,3-Dibromobenzene",Brc1cccc(Br)c1,c1ccccc1,train
+789,1-Octadecanol,CCCCCCCCCCCCCCCCCCO,acyclic:CCCCCCCCCCCCCCCCCCO,train
+790,Acetanilide,CC(=O)Nc1ccccc1,c1ccccc1,train
+791,hematein,O=C1C=C2CC3(O)COc4c(ccc(O)c4O)C3=C2C=C1O,O=C1C=CC2=C3c4ccccc4OCC3CC2=C1,train
+792,Isonazid,NNC(=O)c1ccncc1,c1ccncc1,train
+793,hydroxychlordene,OC1C=CC2C1C1(Cl)C(Cl)=C(Cl)C2(Cl)C1(Cl)Cl,C1=CC2C3C=CC(C3)C2C1,validation
+794,Isopentyl formate,CC(C)CCOC=O,acyclic:CC(C)CCOC=O,train
+795,Acetophenone,CC(=O)c1ccccc1,c1ccccc1,train
+796,biquinoline,c1ccc2nc(-c3ccc4ccccc4n3)ccc2c1,c1ccc2nc(-c3ccc4ccccc4n3)ccc2c1,test
+797,Triethyl phosphate,CCOP(=O)(OCC)OCC,acyclic:CCOP(=O)(OCC)OCC,train
+798,D-fenchone,CC12CCC(C1)C(C)(C)C2=O,O=C1CC2CCC1C2,validation
+799,7-methoxypteridine,COc1cnc2cncnc2n1,c1cnc2ncncc2n1,test
+800,Chlordene,ClC1=C(Cl)C2(Cl)C3CC=CC3C1(Cl)C2(Cl)Cl,C1=CC2C3C=CC(C3)C2C1,validation
+801,2-Nitropropane,CC(C)[N+](=O)[O-],acyclic:CC(C)[N+](=O)[O-],train
+802,Carbazole,c1ccc2c(c1)[nH]c1ccccc12,c1ccc2c(c1)[nH]c1ccccc12,train
+803,Erythritol,OCC(O)C(O)CO,acyclic:OCC(O)C(O)CO,test
+804,Risocaine,CCCOC(=O)c1ccc(N)cc1,c1ccccc1,train
+805,Azodrin,CNC(=O)C=C(C)OP(=O)(OC)OC,acyclic:CNC(=O)C=C(C)OP(=O)(OC)OC,train
+806,Succinimide,O=C1CCC(=O)N1,O=C1CCC(=O)N1,train
+807,"2,3-Dimethylpentane",CCC(C)C(C)C,acyclic:CCC(C)C(C)C,train
+808,bupirimate,CCCCc1c(C)nc(NCC)nc1OS(=O)(=O)N(C)C,c1cncnc1,train
+809,RTI 16,CCN1c2ncccc2C(=S)N(C)c2cccnc21,S=C1Nc2cccnc2Nc2ncccc21,train
+810,RTI 9,CCN1C(=O)c2ccccc2Oc2ccccc21,O=C1Nc2ccccc2Oc2ccccc21,validation
+811,Tetrahydropyran ,C1CCOCC1,C1CCOCC1,train
+812,1-Heptyne,C#CCCCCC,acyclic:C#CCCCCC,train
+813,osthole,COc1ccc2ccc(=O)oc2c1CC=C(C)C,O=c1ccc2ccccc2o1,train
+814,3-Methylcholanthrene,Cc1ccc2c(ccc3c4c5c(cccc5cc32)CC4)c1,c1cc2c3c(c4ccc5ccccc5c4cc3c1)CC2,train
+815,Ethyl benzoate ,CCOC(=O)c1ccccc1,c1ccccc1,train
+816,1-Chloro-2-methylpropane,CC(C)CCl,acyclic:CC(C)CCl,test
+817,Ethinyl estradiol,C#CC1(O)CCC2C3CCc4cc(O)ccc4C3CCC21C,c1ccc2c(c1)CCC1C2CCC2CCCC21,train
+818,methyl laurate,CCCCCCCCCCCC(=O)OC,acyclic:CCCCCCCCCCCC(=O)OC,train
+819,Di-n-propylsulfide,CCCSCCC,acyclic:CCCSCCC,train
+820,Napthacene,c1ccc2cc3cc4ccccc4cc3cc2c1,c1ccc2cc3cc4ccccc4cc3cc2c1,train
+821,1-Bromopentane,CCCCCBr,acyclic:CCCCCBr,train
+822,trans-2-Heptene ,C/C=C/CCCC,acyclic:C/C=C/CCCC,train
+823,Metranidazole,Cc1ncc([N+](=O)[O-])n1CCO,c1c[nH]cn1,validation
+824,Pentylcyclopentane,CCCCCC1CCCC1,C1CCCC1,train
+825,"2,2',3,5,5',6-PCB",Clc1ccc(Cl)c(-c2c(Cl)c(Cl)cc(Cl)c2Cl)c1,c1ccc(-c2ccccc2)cc1,train
+826,5-Ethyl-5-isopropylbarbituric acid,CCC1(C(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+827,"1,1,1-Trichloroethane",CC(Cl)(Cl)Cl,acyclic:CC(Cl)(Cl)Cl,train
+828,Monolinuron,CON(C)C(=O)Nc1ccc(Cl)cc1,c1ccccc1,train
+829,Cyclohexyl-5-spirobarbituric acid,O=C1NC(=O)C2(CCCCC2)C(=O)N1,O=C1NC(=O)C2(CCCCC2)C(=O)N1,train
+830,dimetan,CN(C)C(=O)OC1=CC(=O)CC(C)(C)C1,O=C1C=CCCC1,train
+831,4-Bromotoluene,Cc1ccc(Br)cc1,c1ccccc1,train
+832,Diethyl ether ,CCOCC,acyclic:CCOCC,test
+833,Rovral,CC(C)NC(=O)N1CC(=O)N(c2cc(Cl)cc(Cl)c2)C1=O,O=C1CNC(=O)N1c1ccccc1,test
+834,Benfluralin,CCCCN(CC)c1c([N+](=O)[O-])cc(C(F)(F)F)cc1[N+](=O)[O-],c1ccccc1,train
+835,"2,4,6-Trimethylphenol",Cc1cc(C)c(O)c(C)c1,c1ccccc1,train
+836,Benzene ,c1ccccc1,c1ccccc1,train
+837,p-Chloroiodobenzene,Clc1ccc(I)cc1,c1ccccc1,train
+838,Metoxuron,COc1ccc(NC(=O)N(C)C)cc1Cl,c1ccccc1,train
+839,propachlor,CC(C)N(C(=O)CCl)c1ccccc1,c1ccccc1,train
+840,Styrene,C=Cc1ccccc1,c1ccccc1,train
+841,Dimethoxymethane,COCOC,acyclic:COCOC,train
+842,o-Xylene ,Cc1ccccc1C,c1ccccc1,train
+843,Butan-2-ol,CCC(C)O,acyclic:CCC(C)O,validation
+844,"1,4-Benzenediol",Oc1ccc(O)cc1,c1ccccc1,train
+845,estriol,CC12CCC3c4ccc(O)cc4CCC3C1CC(O)C2O,c1ccc2c(c1)CCC1C2CCC2CCCC21,train
+846,Benzo(b)fluorene,c1ccc2c(c1)Cc1cc3ccccc3cc1-2,c1ccc2c(c1)Cc1cc3ccccc3cc1-2,validation
+847,hydantoin,O=C1CNC(=O)N1,O=C1CNC(=O)N1,train
+848,4-hexylresorcinol,CCCCCCc1ccc(O)cc1O,c1ccccc1,train
+849,allicin,C=CCSS(=O)CC=C,acyclic:C=CCSS(=O)CC=C,train
+850,Coumaphos,CCOP(=S)(OCC)Oc1ccc2oc(=O)c(Cl)c(C)c2c1,O=c1ccc2ccccc2o1,train
+851,"5,6-Dimethylchrysene",Cc1c(C)c2c3ccccc3ccc2c2ccccc12,c1ccc2c(c1)ccc1c3ccccc3ccc21,train
+852,Betamethasone-17-valerate,CCCCC(=O)OC1(C(=O)CO)C(C)CC2C3CCC4=CC(=O)C=CC4(C)C3(F)C(O)CC21C,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+853,uric acid,O=c1[nH]c(=O)c2[nH]c(=O)[nH]c2[nH]1,O=c1[nH]c(=O)c2[nH]c(=O)[nH]c2[nH]1,test
+854,"2,3,4,6-Tetrachlorophenol",Oc1c(Cl)cc(Cl)c(Cl)c1Cl,c1ccccc1,train
+855,"1,3-Dichlorobenzene",Clc1cccc(Cl)c1,c1ccccc1,train
+856,DDT,Clc1ccc(C(c2ccc(Cl)cc2)C(Cl)(Cl)Cl)cc1,c1ccc(Cc2ccccc2)cc1,train
+857,Isobutyl formate,CC(C)COC=O,acyclic:CC(C)COC=O,train
+858,thioanisole,CSc1ccccc1,c1ccccc1,train
+859,RTI 13,CCN1c2ncccc2C(=O)Nc2c(C(F)(F)F)cc(C)nc21,O=C1Nc2cccnc2Nc2ncccc21,test
+860,Hexane ,CCCCCC,acyclic:CCCCCC,test
+861,methyl nicotinate,COC(=O)c1cccnc1,c1ccncc1,train
+862,Bendroflumethiazide,NS(=O)(=O)c1cc2c(cc1C(F)(F)F)NC(Cc1ccccc1)NS2(=O)=O,O=S1(=O)NC(Cc2ccccc2)Nc2ccccc21,train
+863,"2,3,3',4,4',5-PCB",Clc1ccc(-c2cc(Cl)c(Cl)c(Cl)c2Cl)cc1Cl,c1ccc(-c2ccccc2)cc1,train
+864,Vinclozolin,C=CC1(C)OC(=O)N(c2cc(Cl)cc(Cl)c2)C1=O,O=C1COC(=O)N1c1ccccc1,train
+865,Cyanazine,CCNc1nc(Cl)nc(NC(C)(C)C#N)n1,c1ncncn1,train
+866,Triphenylene,c1ccc2c(c1)c1ccccc1c1ccccc21,c1ccc2c(c1)c1ccccc1c1ccccc21,train
+867,Dienestrol,CC=C(C(=CC)c1ccc(O)cc1)c1ccc(O)cc1,C=C(C(=C)c1ccccc1)c1ccccc1,train
+868,Di(2-ethylhexyl)-phthalate,CCCCC(CC)COC(=O)c1ccccc1C(=O)OCC(CC)CCCC,c1ccccc1,train
+869,2-Ethyl pyridine,CCc1ccccn1,c1ccncc1,train
+870,Naled,COP(=O)(OC)OC(Br)C(Cl)(Cl)Br,acyclic:COP(=O)(OC)OC(Br)C(Cl)(Cl)Br,validation
+871,Biphenyl,c1ccc(-c2ccccc2)cc1,c1ccc(-c2ccccc2)cc1,train
+872,"2,2',4,4',6,6'-PCB",Clc1cc(Cl)c(-c2c(Cl)cc(Cl)cc2Cl)c(Cl)c1,c1ccc(-c2ccccc2)cc1,train
+873,Altretamine,CN(C)c1nc(N(C)C)nc(N(C)C)n1,c1ncncn1,train
+874,"2,4-Dimethyl-2-pentanol ",CC(C)CC(C)(C)O,acyclic:CC(C)CC(C)(C)O,test
+875,Cycloheptyl-5-spirobarbituric acid,O=C1NC(=O)C2(CCCCCC2)C(=O)N1,O=C1NC(=O)C2(CCCCCC2)C(=O)N1,test
+876,Fructose,OCC1OC(O)(CO)C(O)C1O,C1CCOC1,train
+877,"3,5-Dimethylphenol",Cc1cc(C)cc(O)c1,c1ccccc1,train
+878,Barban,O=C(Nc1cccc(Cl)c1)OCC#CCCl,c1ccccc1,train
+879,p-Chloroacetanilide,CC(=O)Nc1ccc(Cl)cc1,c1ccccc1,train
+880,"2,2',3,4,5,5',6-PCB",Clc1ccc(Cl)c(-c2c(Cl)c(Cl)c(Cl)c(Cl)c2Cl)c1,c1ccc(-c2ccccc2)cc1,train
+881,"2,2-Dimethylbutane",CCC(C)(C)C,acyclic:CCC(C)(C)C,test
+882,N-Methylaniline ,CNc1ccccc1,c1ccccc1,train
+883,"1,4-Pentadiene ",C=CCC=C,acyclic:C=CCC=C,train
+884,Hydrocortisone 21-acetate,CC(=O)OCC(=O)C1(O)CCC2C3CCC4=CC(=O)CCC4(C)C3C(O)CC21C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+885,DNOC,Cc1cc([N+](=O)[O-])cc([N+](=O)[O-])c1O,c1ccccc1,train
+886,Lorazepam,O=C1Nc2ccc(Cl)cc2C(c2ccccc2Cl)=NC1O,O=C1CN=C(c2ccccc2)c2ccccc2N1,validation
+887,3-Chlorophenol,Oc1cccc(Cl)c1,c1ccccc1,train
+888,m-Chlorobromobenzene,Clc1cccc(Br)c1,c1ccccc1,train
+889,chlorothiazide,NS(=O)(=O)c1cc2c(cc1Cl)N=CNS2(=O)=O,O=S1(=O)NC=Nc2ccccc21,train
+890,5-Methyl-5-ethylbarbituric acid,CCC1(C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+891,2-Phenoxyethanol,OCCOc1ccccc1,c1ccccc1,train
+892,Diphenylmethane,c1ccc(Cc2ccccc2)cc1,c1ccc(Cc2ccccc2)cc1,train
+893,3-Octanol,CCCCCC(O)CC,acyclic:CCCCCC(O)CC,train
+894,Flumetralin,CCN(Cc1c(F)cccc1Cl)c1c([N+](=O)[O-])cc(C(F)(F)F)cc1[N+](=O)[O-],c1ccc(CNc2ccccc2)cc1,train
+895,Propazine,CC(C)Nc1nc(Cl)nc(NC(C)C)n1,c1ncncn1,train
+896,2-Methylpentanol,CCCC(C)CO,acyclic:CCCC(C)CO,train
+897,2-Methyl-2-hexanol,CCCCC(C)(C)O,acyclic:CCCCC(C)(C)O,train
+898,Ethylbenzene,CCc1ccccc1,c1ccccc1,train
+899,5-(3-Methyl-2-butenyl)-5-ethylbarbital,CCC1(CC=C(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+900,Heptachlor,ClC1=C(Cl)C2(Cl)C3C(Cl)C=CC3C1(Cl)C2(Cl)Cl,C1=CC2C3C=CC(C3)C2C1,validation
+901,butallylonal,C=C(Br)CC1(C(C)CC)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+902,Fenpropathrin,CC1(C)C(C(=O)OC(C#N)c2cccc(Oc3ccccc3)c2)C1(C)C,O=C(OCc1cccc(Oc2ccccc2)c1)C1CC1,train
+903,Methoprene,COC(C)(C)CCCC(C)CC=CC(C)=CC(=O)OC(C)C,acyclic:COC(C)(C)CCCC(C)CC=CC(C)=CC(=O)OC(C)C,validation
+904,Ethyl propionate,CCOC(=O)CC,acyclic:CCOC(=O)CC,train
+905,Prometryn,CSc1nc(NC(C)C)nc(NC(C)C)n1,c1ncncn1,train
+906,Buturon,C#CC(C)N(C)C(=O)Nc1ccc(Cl)cc1,c1ccccc1,train
+907,"2,3-Dimethylnaphthalene",Cc1cc2ccccc2cc1C,c1ccc2ccccc2c1,train
+908,"2,4',5-PCB",Clc1ccc(-c2cc(Cl)ccc2Cl)cc1,c1ccc(-c2ccccc2)cc1,train
+909,"2,3',4,4',5-PCB",Clc1ccc(-c2cc(Cl)c(Cl)c(Cl)c2Cl)c(Cl)c1,c1ccc(-c2ccccc2)cc1,train
+910,2-cyanoguanidine,N#CN=C(N)N,acyclic:N#CN=C(N)N,train
+911,Chloropicrin,O=[N+]([O-])C(Cl)(Cl)Cl,acyclic:O=[N+]([O-])C(Cl)(Cl)Cl,validation
+912,"2,6-PCB",Clc1cccc(Cl)c1-c1ccccc1,c1ccc(-c2ccccc2)cc1,train
+913,p-Methoxybenzaldehyde,COc1ccc(C=O)cc1,c1ccccc1,train
+914,4-Nitroacetanilide,CC(=O)Nc1ccc([N+](=O)[O-])cc1,c1ccccc1,train
+915,Ethyl heptanoate,CCCCCCC(=O)OCC,acyclic:CCCCCCC(=O)OCC,test
+916,p-Hydroxyacetanilide,CC(=O)Nc1ccc(O)cc1,c1ccccc1,train
+917,indazole,c1ccc2[nH]ncc2c1,c1ccc2[nH]ncc2c1,train
+918,triamcinolone acetonide,CC1(C)OC2CC3C4CCC5=CC(=O)C=CC5(C)C4(F)C(O)CC3(C)C2(C(=O)CO)O1,O=C1C=CC2C(=C1)CCC1C2CCC2C1CC1OCOC12,validation
+919,guanine,Nc1nc2[nH]cnc2c(=O)[nH]1,O=c1[nH]cnc2[nH]cnc12,test
+920,Methyl acetate,COC(C)=O,acyclic:COC(C)=O,train
+921,Stanolone,CC12CCC3C(CCC4CC(=O)CCC43C)C1CCC2O,O=C1CCC2C(CCC3C4CCCC4CCC23)C1,train
+922,1-Hexene-3-ol,C=CC(O)CCC,acyclic:C=CC(O)CCC,train
+923,norbormide,O=C1NC(=O)C2C3C(C(O)(c4ccccc4)c4ccccn4)=CC(C3=C(c3ccccc3)c3ccccn3)C12,O=C1NC(=O)C2C3C(C(c4ccccc4)c4ccccn4)=CC(C3=C(c3ccccc3)c3ccccn3)C12,validation
+924,Dibutyl ether ,CCCCOCCCC,acyclic:CCCCOCCCC,train
+925,1-Dodecanol,CCCCCCCCCCCCO,acyclic:CCCCCCCCCCCCO,train
+926,RTI 6,CCN1c2nc(N(C)CCO)ccc2NC(=O)c2cccnc21,O=C1Nc2cccnc2Nc2ncccc21,test
+927,2-Methyl-2-pentanol,CCCC(C)(C)O,acyclic:CCCC(C)(C)O,train
+928,Flucytosine,Nc1nc(=O)[nH]cc1F,O=c1nccc[nH]1,train
+929,stadacaine,CCCCOc1ccc(C(=O)OCC)c(N(CC)CC)c1,c1ccccc1,train
+930,2-Methyl-2-heptanol,CCCCCC(C)(C)O,acyclic:CCCCCC(C)(C)O,train
+931,Hexamethylbenzene,Cc1c(C)c(C)c(C)c(C)c1C,c1ccccc1,train
+932,Thymol,Cc1ccc(C(C)C)c(O)c1,c1ccccc1,train
+933,Pteridine,c1cnc2ncncc2n1,c1cnc2ncncc2n1,test
+934,Parathion,CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1,c1ccccc1,train
+935,Methane,C,acyclic:C,train
+936,indoline,c1ccc2c(c1)CCN2,c1ccc2c(c1)CCN2,train
+937,1-Nitronapthalene,O=[N+]([O-])c1cccc2ccccc12,c1ccc2ccccc2c1,train
+938,3-Methyl-2-pentanone,CCC(C)C(C)=O,acyclic:CCC(C)C(C)=O,train
+939,isoguanine,Nc1nc(O)nc2nc[nH]c12,c1ncc2[nH]cnc2n1,train
+940,bromadiolone,O=c1oc2ccccc2c(O)c1C(CC(O)c1ccc(-c2ccc(Br)cc2)cc1)c1ccccc1,O=c1oc2ccccc2cc1C(CCc1ccc(-c2ccccc2)cc1)c1ccccc1,test
+941,Nitromethane,C[N+](=O)[O-],acyclic:C[N+](=O)[O-],train
+942,Triallate,CC(C)N(C(=O)SCC(Cl)=C(Cl)Cl)C(C)C,acyclic:CC(C)N(C(=O)SCC(Cl)=C(Cl)Cl)C(C)C,train
+943,"1,5-Hexadiene ",C=CCCC=C,acyclic:C=CCCC=C,train
+944,Indole,c1ccc2[nH]ccc2c1,c1ccc2[nH]ccc2c1,test
+945,Androstenedione,CC12CCC3C(CCC4=CC(=O)CCC43C)C1CCC2=O,O=C1C=C2CCC3C4CCC(=O)C4CCC3C2CC1,train
+946,1-Hexene,C=CCCCC,acyclic:C=CCCCC,train
+947,Xipamide,Cc1cccc(C)c1NC(=O)c1cc(S(N)(=O)=O)c(Cl)cc1O,O=C(Nc1ccccc1)c1ccccc1,test
+948,Ethylcyclohexane,CCC1CCCCC1,C1CCCCC1,train
+949,2-Nonanone,CCCCCCCC(C)=O,acyclic:CCCCCCCC(C)=O,train
+950,Mebendazole,COC(=O)Nc1nc2ccc(C(=O)c3ccccc3)cc2[nH]1,O=C(c1ccccc1)c1ccc2nc[nH]c2c1,validation
+951,Chloropham,CC(C)OC(=O)Nc1cccc(Cl)c1,c1ccccc1,train
+952,RTI 12,CCN1c2ncccc2C(=O)N(C)c2ccc(Cl)nc21,O=C1Nc2cccnc2Nc2ncccc21,test
+953,Carbaryl,CNC(=O)Oc1cccc2ccccc12,c1ccc2ccccc2c1,train
+954,Ethyne,C#C,acyclic:C#C,train
+955,"3,5-Dimethylpyridine",Cc1cncc(C)c1,c1ccncc1,train
+956,"1,4-Cyclohexadiene",C1=CCC=CC1,C1=CCC=CC1,test
+957,Mecarbam,CCOC(=O)N(C)C(=O)CSP(=S)(OCC)OCC,acyclic:CCOC(=O)N(C)C(=O)CSP(=S)(OCC)OCC,train
+958,1-Phenylethanol,CC(O)c1ccccc1,c1ccccc1,train
+959,"1,2-Dichloropropane",CC(Cl)CCl,acyclic:CC(Cl)CCl,train
+960,2-Ethyl-2-hexanal,CCCC=C(C=O)CC,acyclic:CCCC=C(C=O)CC,train
+961,Disulfoton,CCOP(=S)(OCC)SCCSCC,acyclic:CCOP(=S)(OCC)SCCSCC,train
+962,methyltestosterone acetate,CC(=O)OC1(C)CCC2C3CCC4=CC(=O)CCC4(C)C3CCC21C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+963,"2,4,6-PCB",Clc1ccc(-c2c(Cl)cccc2Cl)cc1,c1ccc(-c2ccccc2)cc1,train
+964,difluron,O=C(NC(=O)c1c(F)cccc1F)Nc1ccc(Cl)cc1,O=C(NC(=O)c1ccccc1)Nc1ccccc1,train
+965,Triclosan,Oc1cc(Cl)ccc1Oc1ccc(Cl)cc1Cl,c1ccc(Oc2ccccc2)cc1,train
+966,diisooctyl phthalate,CC(C)CCCCCOC(=O)c1ccccc1C(=O)OCCCCCC(C)C,c1ccccc1,train
+967,Corticosterone,CC12CCC(=O)C=C1CCC1C2C(O)CC2(C)C(C(=O)CO)CCC12,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+968,"1,3,5-Trimethylbenzene ",Cc1cc(C)cc(C)c1,c1ccccc1,train
+969,dioctyl phthalate,CCCCCCCCOC(=O)c1ccccc1C(=O)OCCCCCCCC,c1ccccc1,train
+970,1-Pentadecanol,CCCCCCCCCCCCCCCO,acyclic:CCCCCCCCCCCCCCCO,train
+971,"2,2',6,6'-PCB",Clc1cccc(Cl)c1-c1c(Cl)cccc1Cl,c1ccc(-c2ccccc2)cc1,train
+972,"5,5-Dimethylbarbituric acid",CC1(C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+973,2-Iodopropane,CC(C)I,acyclic:CC(C)I,validation
+974,"1,2-Dinitrobenzene",O=[N+]([O-])c1ccccc1[N+](=O)[O-],c1ccccc1,train
+975,3-Methyl-2-butanone,CC(=O)C(C)C,acyclic:CC(=O)C(C)C,validation
+976,Hexadecane,CCCCCCCCCCCCCCCC,acyclic:CCCCCCCCCCCCCCCC,train
+977,"1,8-Cineole",CC12CCC(CC1)C(C)(C)O2,C1CC2CCC1CO2,train
+978,Tricyclazole,Cc1cccc2sc3nncn3c12,c1ccc2c(c1)sc1nncn12,train
+979,2-Octanone,CCCCCCC(C)=O,acyclic:CCCCCCC(C)=O,train
+980,Methyl nonanoate,CCCCCCCCC(=O)OC,acyclic:CCCCCCCCC(=O)OC,train
+981,"1,4-Difluorobenzene",Fc1ccc(F)cc1,c1ccccc1,train
+982,Thalidomide,O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1,O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1,train
+983,Trifluralin,CCCN(CCC)c1c([N+](=O)[O-])cc(C(F)(F)F)cc1[N+](=O)[O-],c1ccccc1,train
+984,Ethanol,CCO,acyclic:CCO,train
+985,Cyclopentyl-5-spirobarbituric acid,O=C1NC(=O)C2(CCCC2)C(=O)N1,O=C1NC(=O)C2(CCCC2)C(=O)N1,train
+986,Carbetamide,CCNC(=O)C(C)OC(=O)Nc1ccccc1,c1ccccc1,train
+987,phenothrin,CC(C)=CC1C(C(=O)OCc2cccc(Oc3ccccc3)c2)C1(C)C,O=C(OCc1cccc(Oc2ccccc2)c1)C1CC1,train
+988,Cycluron,CN(C)C(=O)NC1CCCCCCC1,C1CCCCCCC1,train
+989,Mirex,ClC1(Cl)C2(Cl)C3(Cl)C4(Cl)C(Cl)(Cl)C5(Cl)C3(Cl)C1(Cl)C5(Cl)C24Cl,C1C2C3C4CC5C3C1C5C24,train
+990,1-Bromooctane,CCCCCCCCBr,acyclic:CCCCCCCCBr,train
+991,Benomyl,CCCCNC(=O)n1c(NC(=O)OC)nc2ccccc21,c1ccc2[nH]cnc2c1,train
+992,aminopyrine,Cc1c(N(C)C)c(=O)n(-c2ccccc2)n1C,O=c1cc[nH]n1-c1ccccc1,train
+993,3-Pentanol,CCC(O)CC,acyclic:CCC(O)CC,train
+994,p-Nitrotoluene,Cc1ccc([N+](=O)[O-])cc1,c1ccccc1,train
+995,4-Methylpentanol,CC(C)CCCO,acyclic:CC(C)CCCO,train
+996,Norethisterone,C#CC1(O)CCC2C3CCC4=CC(=O)CCC4(O)C3CCC21C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+997,bromopropylate,CC(C)OC(=O)C(O)(c1ccc(Br)cc1)c1ccc(Br)cc1,c1ccc(Cc2ccccc2)cc1,train
+998,Pyrazon,Nc1cnn(-c2ccccc2)c(=O)c1Cl,O=c1cccnn1-c1ccccc1,test
+999,2-Methylbutan-2-ol,CCC(C)(C)O,acyclic:CCC(C)(C)O,train
+1000,p-Cresol,Cc1ccc(O)cc1,c1ccccc1,train
+1001,Ethyl formate,CCOC=O,acyclic:CCOC=O,train
+1002,"N,N-Dimethylaniline",CN(C)c1ccccc1,c1ccccc1,train
+1003,Decalin,C1CCC2CCCCC2C1,C1CCC2CCCCC2C1,validation
+1004,Butanethiol ,CCCCS,acyclic:CCCCS,train
+1005,Benzo(e)pyrene,c1ccc2c(c1)c1cccc3ccc4cccc2c4c31,c1ccc2c(c1)c1cccc3ccc4cccc2c4c31,validation
+1006,Tetrachloroethylene,ClC(Cl)=C(Cl)Cl,acyclic:ClC(Cl)=C(Cl)Cl,train
+1007,3-Pentanone,CCC(=O)CC,acyclic:CCC(=O)CC,test
+1008,Acrylonitrile,C=CC#N,acyclic:C=CC#N,train
+1009,Flumethasone,CC1CC2C3CC(F)C4=CC(=O)C=CC4(C)C3(F)C(O)CC2(C)C1(O)C(=O)CO,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+1010,2-Hexanone,CCCCC(C)=O,acyclic:CCCCC(C)=O,train
+1011,Terbumeton,CCNc1nc(NC(C)(C)C)nc(OC)n1,c1ncncn1,train
+1012,3-Methylheptane,CCCCC(C)CC,acyclic:CCCCC(C)CC,train
+1013,"1,2-Dibromoethane",BrCCBr,acyclic:BrCCBr,train
+1014,Isoprocarb,CNC(=O)Oc1ccccc1C(C)C,c1ccccc1,train
+1015,Niridazole,O=C1NCCN1c1ncc([N+](=O)[O-])s1,O=C1NCCN1c1nccs1,train
+1016,Benzo(a)fluorene,c1ccc2c(c1)Cc1c-2ccc2ccccc12,c1ccc2c(c1)Cc1c-2ccc2ccccc12,train
+1017,2-Chloroanisole,COc1ccccc1Cl,c1ccccc1,train
+1018,Bromophos,COP(=S)(OC)Oc1cc(Cl)c(Br)cc1Cl,c1ccccc1,train
+1019,Quinonamid,O=C(CC(Cl)Cl)NC1=C(Cl)C(=O)c2ccccc2C1=O,O=C1C=CC(=O)c2ccccc21,train
+1020,"P,P'-DDD",Clc1ccc(C(c2ccc(Cl)cc2)C(Cl)Cl)cc1,c1ccc(Cc2ccccc2)cc1,train
+1021,Methyl acrylate,C=CC(=O)OC,acyclic:C=CC(=O)OC,test
+1022,Chloroxuron,CN(C)C(=O)Nc1ccc(Oc2ccc(Cl)cc2)cc1,c1ccc(Oc2ccccc2)cc1,train
+1023,Azobenzene,c1ccc(N=Nc2ccccc2)cc1,c1ccc(N=Nc2ccccc2)cc1,train
+1024,4-Isopropyltoluene,Cc1ccc(C(C)C)cc1,c1ccccc1,train
+1025,"2,6-Dichlorophenol",Oc1c(Cl)cccc1Cl,c1ccccc1,train
+1026,Sucrose,OCC1OC(OC2(CO)OC(CO)C(O)C2O)C(O)C(O)C1O,C1CCC(OC2CCCO2)OC1,train
+1027,d-inositol,OC1C(O)C(O)C(O)C(O)C1O,C1CCCCC1,train
+1028,Dyphylline,Cn1c(=O)c2c(ncn2CC(O)CO)n(C)c1=O,O=c1[nH]c(=O)c2[nH]cnc2[nH]1,train
+1029,Chloramphenicol,O=C(NC(CO)C(O)c1ccc([N+](=O)[O-])cc1)C(Cl)Cl,c1ccccc1,train
+1030,3-Ethyl-3-pentanol,CCC(O)(CC)CC,acyclic:CCC(O)(CC)CC,test
+1031,Epitostanol,CC12CCC3C(CCC4CC5SC5CC43C)C1CCC2O,C1CC2CCC3C4CC5SC5CC4CCC3C2C1,train
+1032,"1,2-Dibromobenzene",Brc1ccccc1Br,c1ccccc1,train
+1033,"2,4,6-Trichlorophenol",Oc1c(Cl)cc(Cl)cc1Cl,c1ccccc1,train
+1034,oryzalin,CCCN(CCC)c1c([N+](=O)[O-])cc(S(N)(=O)=O)cc1[N+](=O)[O-],c1ccccc1,train
+1035,RTI 20,O=C1c2ccccc2Cc2ccccc2N1CCF,O=C1Nc2ccccc2Cc2ccccc21,validation
+1036,"2,4-Dimethyl-3-pentanone",CC(C)C(=O)C(C)C,acyclic:CC(C)C(=O)C(C)C,train
+1037,5-(3-Methyl-2-butenyl)-5-isoPrbarbital,CC(C)=CCC1(C(C)C)C(=O)NC(=O)NC1=O,O=C1CC(=O)NC(=O)N1,train
+1038,gentisin,COC1=CC2OC3C=CC(O)=CC3C(=O)C2C(O)=C1,O=C1C2C=CC=CC2OC2C=CC=CC12,train
+1039,Caffeine,Cn1c(=O)c2c(ncn2C)n(C)c1=O,O=c1[nH]c(=O)c2[nH]cnc2[nH]1,train
+1040,Spironolactone,CC(=O)SC1CC2=CC(=O)CCC2(C)C2CCC3(C)C(CCC34CCC(=O)O4)C12,O=C1C=C2CCC3C(CCC4C3CCC43CCC(=O)O3)C2CC1,train
+1041,"3,4-Dimethylphenol",Cc1ccc(O)cc1C,c1ccccc1,train
+1042,Diphenyl ether ,c1ccc(Oc2ccccc2)cc1,c1ccc(Oc2ccccc2)cc1,train
+1043,"2,2',4,4',5,5'-PCB",Clc1cc(Cl)c(-c2cc(Cl)c(Cl)cc2Cl)cc1Cl,c1ccc(-c2ccccc2)cc1,train
+1044,nicotinamide,NC(=O)c1cccnc1,c1ccncc1,train
+1045,Thiophenol ,Sc1ccccc1,c1ccccc1,train
+1046,XMC,CNC(=O)Oc1cc(C)cc(C)c1,c1ccccc1,train
+1047,Chlordane,ClC1=C(Cl)C2(Cl)C3C(Cl)C(Cl)CC3C1(Cl)C2(Cl)Cl,C1=CC2CC1C1CCCC21,train
+1048,Dimethyldisulfide,CSSC,acyclic:CSSC,train
+1049,Benzamide,NC(=O)c1ccccc1,c1ccccc1,train
+1050,o-Chlorobromobenzene,Clc1ccccc1Br,c1ccccc1,train
+1051,Monotropitoside,COC(=O)c1ccccc1OC1OC(COC2OCC(O)C(O)C2O)C(O)C(O)C1O,c1ccc(OC2CCCC(COC3CCCCO3)O2)cc1,train
+1052,3-Heptanol ,CCCCC(O)CC,acyclic:CCCCC(O)CC,validation
+1053,RTI 15,CCN1c2ncccc2C(=O)Nc2c(C)cc(C)nc21,O=C1Nc2cccnc2Nc2ncccc21,test
+1054,"3,5-Dichlorophenol",Oc1cc(Cl)cc(Cl)c1,c1ccccc1,train
+1055,1-Methylphenanthrene,Cc1cccc2c1ccc1ccccc12,c1ccc2c(c1)ccc1ccccc12,train
+1056,2-Ethyl-1-hexanol,CCCCC(CC)CO,acyclic:CCCCC(CC)CO,test
+1057,Diallate,CC(C)N(C(=O)SCC(Cl)=CCl)C(C)C,acyclic:CC(C)N(C(=O)SCC(Cl)=CCl)C(C)C,train
+1058,Toluene ,Cc1ccccc1,c1ccccc1,train
+1059,Nitrapyrin,Clc1cccc(C(Cl)(Cl)Cl)n1,c1ccncc1,train
+1060,Cycloheptene,C1=CCCCCC1,C1=CCCCCC1,train
+1061,Thiram,CN(C)C(=S)SSC(=S)N(C)C,acyclic:CN(C)C(=S)SSC(=S)N(C)C,train
+1062,Griseofulvin,COC1=CC(=O)CC(C)C12Oc1c(Cl)c(OC)cc(OC)c1C2=O,O=C1C=CC2(CC1)Oc1ccccc1C2=O,train
+1063,1-Decanol,CCCCCCCCCCO,acyclic:CCCCCCCCCCO,test
+1064,"3,3-Dimethylpentane",CCC(C)(C)CC,acyclic:CCC(C)(C)CC,train
+1065,vamidothion,CNC(=O)C(C)SCCSP(=O)(OC)OC,acyclic:CNC(=O)C(C)SCCSP(=O)(OC)OC,validation
+1066,"2,3,4,5-Tetrachlorophenol",Oc1cc(Cl)c(Cl)c(Cl)c1Cl,c1ccccc1,train
+1067,Butyraldehyde,CCCC=O,acyclic:CCCC=O,train
+1068,dexamethasone acetate,CC(=O)OCC(=O)C1(O)C(C)CC2C3CCC4=CC(=O)C=CC4(C)C3(F)C(O)CC21C,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+1069,Butane,CCCC,acyclic:CCCC,train
+1070,o-Methoxyphenol,COc1ccccc1O,c1ccccc1,train
+1071,Fluoromethalone,CC(=O)C1(O)CCC2C3CC(C)C4=CC(=O)C=CC4(C)C3(F)C(O)CC21C,O=C1C=CC2C(=C1)CCC1C3CCCC3CCC21,validation
+1072,Pentachloroethane,ClC(Cl)C(Cl)(Cl)Cl,acyclic:ClC(Cl)C(Cl)(Cl)Cl,train
+1073,Diethyl phthalate ,CCOC(=O)c1ccccc1C(=O)OCC,c1ccccc1,train
+1074,2-Methylpropan-1-ol,CC(C)CO,acyclic:CC(C)CO,train
+1075,Isobutylbenzene,CC(C)Cc1ccccc1,c1ccccc1,train
+1076,Diiodomethane,ICI,acyclic:ICI,train
+1077,4-Heptanol,CCCC(O)CCC,acyclic:CCCC(O)CCC,train
+1078,Pentyl acetate,CCCCCOC(C)=O,acyclic:CCCCCOC(C)=O,train
+1079,"2,3,5,6-Tetrachlorophenol",Oc1c(Cl)c(Cl)cc(Cl)c1Cl,c1ccccc1,train
+1080,Propylbenzene ,CCCc1ccccc1,c1ccccc1,train
+1081,"1,2-Dichlorotetrafluoroethane",FC(F)(Cl)C(F)(F)Cl,acyclic:FC(F)(Cl)C(F)(F)Cl,train
+1082,2-butenal,CC=CC=O,acyclic:CC=CC=O,validation
+1083,tetramethylurea,CN(C)C(=O)N(C)C,acyclic:CN(C)C(=O)N(C)C,train
+1084,"1,2,4,5-Tetramethylbenzene",Cc1cc(C)c(C)cc1C,c1ccccc1,train
+1085,norethindrone acetate,C#CC1(OC(C)=O)CCC2C3CCC4=CC(=O)CCC4C3CCC21C,O=C1C=C2CCC3C4CCCC4CCC3C2CC1,test
+1086,Ditalimfos,CCOP(=S)(OCC)N1C(=O)c2ccccc2C1=O,O=C1NC(=O)c2ccccc21,validation
+1087,salicylanilide,O=C(Nc1ccccc1)c1ccccc1O,O=C(Nc1ccccc1)c1ccccc1,test
+1088,Sulfallate,C=C(Cl)CSC(=S)N(CC)CC,acyclic:C=C(Cl)CSC(=S)N(CC)CC,test
+1089,Chloroethane,CCCl,acyclic:CCCl,train
+1090,Mefluidide,CC(=O)Nc1cc(NS(=O)(=O)C(F)(F)F)c(C)cc1C,c1ccccc1,train
+1091,Piperine,O=C(C=CC=Cc1ccc2c(c1)OCO2)N1CCCCC1,O=C(C=CC=Cc1ccc2c(c1)OCO2)N1CCCCC1,train
+1092,cis-2-Pentene,C/C=C\CC,acyclic:C/C=C\CC,train
+1093,thiofanox,CNC(=O)ON=C(CSC)C(C)(C)C,acyclic:CNC(=O)ON=C(CSC)C(C)(C)C,train
+1094,Cyclooctyl-5-spirobarbituric acid,O=C1NC(=O)C2(CCCCCCC2)C(=O)N1,O=C1NC(=O)C2(CCCCCCC2)C(=O)N1,train
+1095,butacarb,CNC(=O)Oc1cc(C(C)(C)C)cc(C(C)(C)C)c1,c1ccccc1,train
+1096,Eriodictyol,O=C1CC(c2ccc(O)c(O)c2)Oc2cc(O)cc(O)c21,O=C1CC(c2ccccc2)Oc2ccccc21,train
+1097,Benzophenone,O=C(c1ccccc1)c1ccccc1,O=C(c1ccccc1)c1ccccc1,train
+1098,Eicosane,CCCCCCCCCCCCCCCCCCCC,acyclic:CCCCCCCCCCCCCCCCCCCC,validation
+1099,hydrazobenzene,c1ccc(NNc2ccccc2)cc1,c1ccc(NNc2ccccc2)cc1,test
+1100,2-Ethyl-1-butanol,CCC(CC)CO,acyclic:CCC(CC)CO,validation
+1101,4-hydroxypyridine,Oc1ccncc1,c1ccncc1,train
+1102,"cis 1,2-Dichloroethylene",Cl/C=C\Cl,acyclic:Cl/C=C\Cl,train
+1103,Methylcyclopentane,CC1CCCC1,C1CCCC1,train
+1104,4-Methyl-2-pentanol,CC(C)CC(C)O,acyclic:CC(C)CC(C)O,train
+1105,RTI 11,Cc1ccc2c(c1)C(=O)N(C)c1cc(N)ccc1O2,O=C1Nc2ccccc2Oc2ccccc21,validation
+1106,"2,2-Dimethylpropanol",CC(C)(C)CO,acyclic:CC(C)(C)CO,train
+1107,Triadimefon,CC(C)(C)C(=O)C(Oc1ccc(Cl)cc1)n1cncn1,c1ccc(OCn2cncn2)cc1,train
+1108,Isocarboxazid,Cc1cc(C(=O)NNCc2ccccc2)no1,O=C(NNCc1ccccc1)c1ccon1,validation
+1109,Propylene,C=CC,acyclic:C=CC,test
+1110,Dichlorophen,Oc1ccc(Cl)cc1Cc1cc(Cl)ccc1O,c1ccc(Cc2ccccc2)cc1,train
+1111,Desmedipham,CCOC(=O)Nc1cccc(OC(=O)Nc2ccccc2)c1,O=C(Nc1ccccc1)Oc1ccccc1,validation
+1112,Anthraquinone,O=C1c2ccccc2C(=O)c2ccccc21,O=C1c2ccccc2C(=O)c2ccccc21,train
+1113,2-Octanol,CCCCCCC(C)O,acyclic:CCCCCCC(C)O,train
+1114,Oxycarboxin,CC1=C(C(=O)Nc2ccccc2)S(=O)(=O)CCO1,O=C(Nc1ccccc1)C1=COCCS1(=O)=O,validation
+1115,Butylbenzene,CCCCc1ccccc1,c1ccccc1,train
+1116,parabanic acid,O=C1NC(=O)C(=O)N1,O=C1NC(=O)C(=O)N1,train
+1117,Abate,COP(=S)(OC)Oc1ccc(Sc2ccc(OP(=S)(OC)OC)cc2)cc1,c1ccc(Sc2ccccc2)cc1,test
+1118,Chlorthalidone,NS(=O)(=O)c1cc(C2(O)NC(=O)c3ccccc32)ccc1Cl,O=C1NC(c2ccccc2)c2ccccc21,train
+1119,Isobutyl acetate,CC(=O)OCC(C)C,acyclic:CC(=O)OCC(C)C,train
+1120,"2,2,3-Trimethylbutane",CC(C)C(C)(C)C,acyclic:CC(C)C(C)(C)C,validation
+1121,"2,3,3',4,4'6-PCB",Clc1ccc(-c2c(Cl)cc(Cl)c(Cl)c2Cl)c(Cl)c1Cl,c1ccc(-c2ccccc2)cc1,train
+1122,Phthalonitrile,N#Cc1ccccc1C#N,c1ccccc1,train
+1123,m-Nitrotoluene,Cc1cccc([N+](=O)[O-])c1,c1ccccc1,train
+1124,halothane,FC(F)(F)C(Cl)Br,acyclic:FC(F)(F)C(Cl)Br,validation
+1125,Oxamyl,CNC(=O)ON=C(SC)C(=O)N(C)C,acyclic:CNC(=O)ON=C(SC)C(=O)N(C)C,validation
+1126,Thiometon,CCSCCSP(=S)(OC)OC,acyclic:CCSCCSP(=S)(OC)OC,train
+1127,2-Methylbutane,CCC(C)C,acyclic:CCC(C)C,train
+1128,Stirofos,COP(=O)(OC)OC(=CCl)c1cc(Cl)c(Cl)cc1Cl,c1ccccc1,train

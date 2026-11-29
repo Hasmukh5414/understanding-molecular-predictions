@@ -1,0 +1,6 @@
+# Tested with Python 3.12.
+numpy==2.5.4
+pandas==2.3.3
+rdkit==2026.9.1
+torch==2.15.0
+torch-geometric==2.8.1

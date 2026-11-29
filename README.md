@@ -1,29 +1,35 @@
-# Understanding Molecular Predictions
+# Understanding Molecular Predictions — error dashboard
 
-An interactive Streamlit dashboard for exploring measured water solubility, molecular properties, and supplied ESOL estimates across 1,128 records.
+An interactive Streamlit dashboard that shows where graph neural networks predict ESOL water solubility well and where they make larger errors. It reads trained-model results exported by the sibling `esol-gnn` repository and never trains anything itself.
 
 ## Run locally
 
-With Python 3.12 installed, run these commands from this folder:
+From this folder, with Python 3.12:
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
+```
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit.
+The app looks for a data bundle in `../esol-gnn/results/<experiment>/dashboard/`, preferring `final`, then `tuning`, then `baseline`. Create one in `esol-gnn` with `python -m esol.export <experiment>`, or point to any bundle folder with the `ESOL_DASHBOARD_DATA` environment variable.
 
-## Explore the data
+## Layout: from the big picture to one molecule
 
-- **Molecular-weight range** updates the summary metrics, all three charts, and the compound list. Hover over a histogram bar for its solubility range, count, and share of the selected records.
-- **Property in scatter plot** lets you compare measured solubility with any of the six molecular descriptors.
-- **ESOL estimate comparison** switches between measured versus estimated values and signed error versus measured solubility. Signed error is the supplied estimate minus the measurement. A positive value indicates an overestimate.
-- **Compound details** shows measurements, estimate error, descriptors, SMILES, and a 2D structure drawn locally by RDKit. Click a point in either scatter plot or search by compound name to highlight that record across all three charts.
+| Block | Question | Interaction |
+|---|---|---|
+| ① Model comparison | Which model predicts best, on random and scaffold splits? | Click a model to investigate it |
+| ② Headline numbers | How good is the selected model, compared with the ESOL equation? | Recomputed for the active group |
+| ③ Parity plot and solubility bands | How close are predictions, and at which solubilities do errors grow? | Click a point to select a molecule; click a band to focus on that group |
+| ④ Error by characteristic | Which kinds of molecules are hard (size, logP, rings, similarity to training…)? | Pick a characteristic; click a bar to focus on that group |
+| ⑤ Individual molecules | What do the best and worst predictions look like? | Select a row; the detail shows the structure and the closest training molecule |
 
-## Data and attribution
+All blocks share three selections: the model, one molecule and one molecule group. The sidebar picks which molecules are judged (validation or test by default), the split type and the seed.
 
-[`delaney-processed.csv`](delaney-processed.csv) matches the [Delaney ESOL dataset distributed by DeepChem](https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/delaney-processed.csv). All 1,128 rows are retained. Solubility is expressed as log₁₀ of concentration in mol/L. The estimate column contains the ESOL values supplied with the CSV.
+## Data bundle
 
-Original reference: John S. Delaney (2004), *ESOL: Estimating Aqueous Solubility Directly from Molecular Structure*. [Journal article](https://pubs.acs.org/doi/10.1021/ci034243x)
+| File | Contents |
+|---|---|
+| `molecules.csv` | One row per molecule: name, SMILES, measured log S, ESOL equation, characteristics |
+| `runs.csv` | RMSE and MAE per model, split type, seed and partition |
+| `predictions.csv` | Prediction, error and similarity to the closest training molecule, per model, split type, seed and molecule |
+| `manifest.json` | Source experiment and each model's chosen settings |

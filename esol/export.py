@@ -4,7 +4,8 @@ For each model, the setting with the lowest mean validation RMSE over all six
 runs (3 random + 3 scaffold) is exported. Choosing on validation keeps test untouched.
 
 results/<experiment>/dashboard/
-  molecules.csv    one row per molecule: identity, measured log S, ESOL equation, characteristics
+  molecules.csv    one row per molecule: identity, measured log S, ESOL equation, characteristics,
+                   functional groups (fg_<name> true/false)
   runs.csv         one row per (model, split type, seed, partition): RMSE, MAE, settings,
                    best epoch, epochs run, parameter count
   predictions.csv  one row per (model, split type, seed, molecule): partition, prediction, error,
@@ -29,6 +30,23 @@ from esol.splits import SEEDS, SPLIT_TYPES, load_split, scaffold_key, split_id
 from esol.train import RUNS_DIR, regression_metrics
 
 HALOGENS = {9, 17, 35, 53}
+# Common functional groups (SMARTS). A molecule can have several; each becomes a fg_<name> column.
+FUNCTIONAL_GROUPS = {
+    "hydroxyl": "[OX2H][#6;!$(C=O)]",
+    "carboxylic acid": "[CX3](=O)[OX2H1]",
+    "ester": "[#6][CX3](=O)[OX2H0][#6]",
+    "ketone or aldehyde": "[#6][#6X3;!$([#6](=O)[#7,#8,#16])]=O",
+    "ether": "[OD2;!$(OC=O)]([#6])[#6]",
+    "amine": "[NX3;!$(N-[#6]=[O,S]);!$(N-S(=O)=O);!$(N=*);!$([N+])]",
+    "amide": "[#7X3][#6X3]=O",  # includes ring amides (lactams), e.g. caffeine
+    "nitro": "[N+](=O)[O-]",
+    "nitrile": "[NX1]#[CX2]",
+    "halogen": "[F,Cl,Br,I]",
+    "sulfur": "[#16]",
+    "phosphorus": "[#15]",
+    "aromatic ring": "a",
+}
+FG_PATTERNS = {name: Chem.MolFromSmarts(smarts) for name, smarts in FUNCTIONAL_GROUPS.items()}
 
 
 def molecule_table() -> pd.DataFrame:
@@ -44,6 +62,7 @@ def molecule_table() -> pd.DataFrame:
                 "aromatic_fraction": sum(a.GetIsAromatic() for a in mol.GetAtoms()) / max(heavy, 1),
                 "halogens": sum(a.GetAtomicNum() in HALOGENS for a in mol.GetAtoms()),
                 "scaffold": scaffold_key(smiles),
+                **{f"fg_{name}": mol.HasSubstructMatch(pattern) for name, pattern in FG_PATTERNS.items()},
             })
     table = pd.concat([data.drop(columns=["repeated_structure"]), pd.DataFrame(rows)], axis=1)
     table["ring_free"] = table["rings"].eq(0)

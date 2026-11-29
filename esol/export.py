@@ -5,7 +5,8 @@ runs (3 random + 3 scaffold) is exported. Choosing on validation keeps test unto
 
 results/<experiment>/dashboard/
   molecules.csv    one row per molecule: identity, measured log S, ESOL equation, characteristics
-  runs.csv         one row per (model, split type, seed, partition): RMSE, MAE, settings
+  runs.csv         one row per (model, split type, seed, partition): RMSE, MAE, settings,
+                   best epoch, epochs run, parameter count
   predictions.csv  one row per (model, split type, seed, molecule): partition, prediction, error,
                    similarity to the closest training molecule of that split
   manifest.json    source experiment, chosen settings, available partitions
@@ -96,11 +97,14 @@ def export(experiment: str) -> dict:
         frame = frame.rename(columns={"split": "partition"})
         frame["error"] = frame["predicted_log_s"] - frame["measured_log_s"]
         predictions.append(frame)
+        trained = json.loads((folder / "metrics.json").read_text())
+        parameters = json.loads((folder / "config.json").read_text())["parameter_count"]
         for partition, part in frame.groupby("partition"):
             scores = regression_metrics(part["measured_log_s"].to_numpy(), part["predicted_log_s"].to_numpy())
             runs.append({"model": model, "split_type": split_type, "seed": seed, "partition": partition,
                          "rmse": scores["rmse"], "mae": scores["mae"], "molecules": len(part),
-                         "params": params[model]})
+                         "best_epoch": trained["best_epoch"], "epochs_run": trained["epochs_run"],
+                         "parameter_count": parameters, "params": params[model]})
 
     output = RESULTS_DIR / experiment / "dashboard"
     output.mkdir(parents=True, exist_ok=True)

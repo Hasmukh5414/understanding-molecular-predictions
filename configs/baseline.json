@@ -1,0 +1,15 @@
+{
+  "experiment": "baseline",
+  "description": "Untuned reference: every model with the same plain settings (hidden 128, dropout 0.1, lr 1e-3, batch 32, weight decay 1e-5). Message-passing models use 3 layers and mean pooling; GAT/GATv2 use 4 heads; AttentiveFP uses its PyG defaults of 2 layers and 2 readout timesteps.",
+  "split_types": ["random", "scaffold"],
+  "seeds": [0, 1, 2],
+  "runs": [
+    {"model": "gcn",         "params": {"hidden": 128, "num_layers": 3, "dropout": 0.1, "pooling": "mean"}},
+    {"model": "graphsage",   "params": {"hidden": 128, "num_layers": 3, "dropout": 0.1, "pooling": "mean"}},
+    {"model": "gat",         "params": {"hidden": 128, "num_layers": 3, "dropout": 0.1, "pooling": "mean", "heads": 4}},
+    {"model": "gatv2",       "params": {"hidden": 128, "num_layers": 3, "dropout": 0.1, "pooling": "mean", "heads": 4}},
+    {"model": "gine",        "params": {"hidden": 128, "num_layers": 3, "dropout": 0.1, "pooling": "mean"}},
+    {"model": "attentivefp", "params": {"hidden": 128, "num_layers": 2, "dropout": 0.1, "num_timesteps": 2}},
+    {"model": "dmpnn",       "params": {"hidden": 128, "num_layers": 3, "dropout": 0.1, "pooling": "mean"}}
+  ]
+}

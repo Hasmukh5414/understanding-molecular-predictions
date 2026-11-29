@@ -15,7 +15,7 @@ The app looks for a data bundle in `../esol-gnn/results/<experiment>/dashboard/`
 
 ## Layout: from the big picture to one molecule
 
-Each block's title states its current finding (for example "Error rises most with heavy atoms") and updates with the selection.
+Each block has a plain heading; where a pattern is clear, a bold line under it states the current finding (for example "Error rises most with heavy atoms") and updates with the selection.
 
 | Block | What it shows | Interaction |
 |---|---|---|

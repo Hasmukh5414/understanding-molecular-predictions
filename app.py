@@ -183,7 +183,7 @@ st.markdown(status)
 
 # ---------- model comparison ----------
 
-comparison_title = st.empty()  # filled once the summary is known: the title states the result
+st.subheader("Model comparison")
 metric = st.radio("Metric", ["RMSE", "MAE"], horizontal=True, label_visibility="collapsed",
                   help="RMSE weighs large errors more; MAE is the average absolute error. Both in log S.")
 comparison_partition = partition if partition != "all" else default_partition
@@ -198,14 +198,6 @@ for s in split_types:
                          & predictions.seed.isin(seeds) & (predictions.partition == comparison_partition)]
     judged = judged.merge(molecules[["record_id", "esol_prediction"]], on="record_id")
     reference[s] = float(np.mean([score(g.esol_prediction - g.measured_log_s) for _, g in judged.groupby("seed")]))
-winners = {s: summary[summary.split_type == s].sort_values("value_mean").iloc[0] for s in split_types}
-if len({w.model for w in winners.values()}) == 1:
-    w = next(iter(winners.values()))
-    comparison_title.subheader(f"{MODEL_LABELS[w.model]} has the lowest {metric} "
-                               f"{'on both split types' if len(split_types) > 1 else f'on the {split_types[0]} split'}")
-else:
-    comparison_title.subheader(" · ".join(f"{MODEL_LABELS[w.model]} has the lowest {metric} on {s} splits"
-                                          for s, w in winners.items()))
 st.plotly_chart(charts.model_comparison(summary, model, reference, MODEL_LABELS, split_types, metric),
                 key=chart_key("comparison"), on_select=on_model_click, selection_mode="points", width="stretch")
 
@@ -242,8 +234,7 @@ elif bundle["history"] is not None:
 
 esol_rmse = rmse(focus.esol_prediction - focus.measured_log_s)
 model_rmse = rmse(focus.error)
-st.subheader(f"{MODEL_LABELS[model]}{' on this group' if state.group else ''}: RMSE {model_rmse:.2f}, "
-             f"{abs(model_rmse - esol_rmse):.2f} {'lower' if model_rmse < esol_rmse else 'higher'} than the ESOL equation")
+st.subheader(f"Overall accuracy of {MODEL_LABELS[model]}{' for this group' if state.group else ''}")
 cols = st.columns([1, 1, 1, 1.4])
 cols[0].metric("RMSE (log S)", f"{model_rmse:.2f}", f"{model_rmse - esol_rmse:+.2f} vs ESOL equation",
                delta_color="inverse")
@@ -270,8 +261,7 @@ low_end, high_end = by_bin.iloc[0], by_bin.iloc[-1]
 pulled = low_end["mean"] > 0 > high_end["mean"]
 left, right = st.columns(2)
 with left:
-    st.subheader(f"{(run.abs_error <= 0.5).mean():.0%} of predictions are within ±0.5 log S; "
-                 f"{(run.abs_error > 1).sum()} miss by more than 1")
+    st.subheader("Predicted vs measured solubility")
     view = st.radio("View", ["Predicted vs measured", "GNN vs ESOL equation error"], horizontal=True,
                     label_visibility="collapsed")
     if view == "Predicted vs measured":
@@ -284,12 +274,12 @@ with left:
                     selection_mode=("points", "box", "lasso"), width="stretch")
     st.caption(f"{len(run)} points. {note}")
 with right:
-    st.subheader("Predictions are pulled toward the middle of the solubility range" if pulled
-                 else "Error along the measured solubility range")
+    st.subheader("Error across the solubility range")
 
     def describe(interval, mean):
         return f"log S {interval.left:g} to {interval.right:g} predicted {'too soluble' if mean > 0 else 'too insoluble'} ({mean:+.2f})"
-    st.markdown(f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}")
+    st.markdown(f"**{'Predictions are pulled toward the middle: ' if pulled else ''}"
+                f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}**")
     st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
                     key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
@@ -387,8 +377,9 @@ def show_functional_groups() -> None:
 
 
 direction = "rises" if top.high_group == panels[0]["groups"].group.iloc[-1] else "changes"
-st.subheader(f"Error {direction} most with {top['name'].lower()}")
-st.markdown(f"RMSE {top.low:.2f} for {top.low_group} → {top.high:.2f} for {top.high_group}")
+st.subheader("Error by molecular characteristics")
+st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
+            f"{top.high:.2f} ({top.high_group})**")
 if OVERVIEW_STYLE == "trends":
     st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
                     on_select=on_overview_click, selection_mode="points", width="stretch")
@@ -417,7 +408,7 @@ else:
 
 # ---------- molecules ----------
 
-st.subheader(f"Every prediction{' in this group' if state.group else ''}, largest error first")
+st.subheader("Individual molecules")
 table_col, mol_col = st.columns([1.9, 1])
 with table_col:
     columns = ["row_key", "compound_id", "measured_log_s", "predicted_log_s", "error", "nearest_train_similarity"]

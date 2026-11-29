@@ -61,7 +61,9 @@ def load_bundle(folder: str) -> dict:
     predictions = pd.read_csv(folder / "predictions.csv")
     predictions["abs_error"] = predictions["error"].abs()
     runs = pd.read_csv(folder / "runs.csv")
-    return {"manifest": manifest, "molecules": molecules, "predictions": predictions, "runs": runs}
+    history = pd.read_csv(folder / "history.csv") if (folder / "history.csv").exists() else None
+    return {"manifest": manifest, "molecules": molecules, "predictions": predictions, "runs": runs,
+            "history": history}
 
 
 def characteristic_bins(values: pd.Series, kind: str) -> pd.Series:

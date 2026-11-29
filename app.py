@@ -35,6 +35,7 @@ models = list(bundle["manifest"]["models"])
 FG_COLUMNS = [c for c in molecules.columns if c.startswith("fg_") and molecules[c].any()]
 state = st.session_state
 
+TRAINING_PATIENCE = 40  # early-stopping patience used in esol-gnn (esol/train.py)
 PARAM_LABELS = {"hidden": "hidden size", "num_layers": "layers", "dropout": "dropout", "lr": "learning rate",
                 "batch_size": "batch size", "weight_decay": "weight decay", "pooling": "pooling",
                 "heads": "attention heads", "num_timesteps": "readout steps"}
@@ -211,6 +212,26 @@ spread = "mean ± sd over 3 seeds" if seed_choice == "all" else f"seed {seed_cho
 st.markdown(f"**{MODEL_LABELS[model]}:** {chips} · {first.parameter_count / 1000:.0f}k parameters · {epochs}")
 st.caption(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
            "Click a model to investigate it below.")
+
+if bundle["history"] is not None:
+    curves = select_runs(bundle["history"][bundle["history"].model == model])
+    validated = select_runs(runs[(runs.model == model) & (runs.partition == "validation")])
+    best_epochs = {(r.split_type, r.seed): int(r.best_epoch) for r in validated.itertuples()}
+    trained = select_runs(runs[(runs.model == model) & (runs.partition == "train")])
+    clean_train = {(r.split_type, r.seed): float(r.rmse) for r in trained.itertuples()}
+    st.markdown(f"**How did {MODEL_LABELS[model]} train?** Kept checkpoint: training RMSE "
+                f"{trained.rmse.mean():.2f}, validation RMSE {validated.rmse.mean():.2f}"
+                f"{' (mean over runs)' if len(trained) > 1 else ''}; best epoch "
+                + (f"{model_runs.best_epoch.min()}–{model_runs.best_epoch.max()}" if len(model_runs) > 1
+                   else f"{first.best_epoch}"))
+    emphasis = {"train", "validation"} if partition == "all" else {partition}
+    st.plotly_chart(charts.training_curves(curves, best_epochs, clean_train, emphasis), key=chart_key("curves"), width="stretch")
+    st.caption("Blue: validation error · grey: training error · dots: the kept checkpoint (best validation epoch; "
+               f"training ran {TRAINING_PATIENCE} more epochs without improving, then stopped)."
+               + (" Solid: random split, dashed: scaffold split." if both_splits else "")
+               + " The grey line is measured during training with dropout on; the grey dot is the checkpoint's "
+                 "real training error. Gap between the dots = how much the model memorised. "
+                 "The partition not chosen in the sidebar is faded.")
 
 # ---------- ② headline numbers ----------
 

@@ -2,6 +2,7 @@
 
 Each chart type matches its question:
   model_comparison          dot + error bar      compare a few summary numbers with their spread
+  training_curves           line                 training and validation RMSE per epoch, best epoch marked
   parity, error_vs_esol     scatter              every prediction; click one molecule
   residuals                 scatter + trend      signed error against measured log S (direction visible)
   characteristic_overview   dumbbell             all characteristics at once: error in easiest vs hardest group
@@ -103,6 +104,36 @@ def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, 
         fig.add_annotation(x=reference[split_type], y=-0.6, text="ESOL equation", showarrow=False,
                            xanchor="right", yanchor="middle", font=dict(size=11, color=GREY), row=1, col=col)
     fig.update_xaxes(title_text=f"{metric} (log S) — lower is better")
+    return _layout(fig, 300)
+
+
+def training_curves(history: pd.DataFrame, best: dict, clean_train: dict, emphasis: set[str]) -> go.Figure:
+    """Training (grey) and validation (blue) RMSE per epoch for each selected run; random solid, scaffold dashed.
+    Dots at the best epoch (the checkpoint that was kept): blue = its validation RMSE, grey = its training RMSE
+    measured afterwards without dropout (the grey line is measured during training, with dropout on).
+    Lines for partitions not chosen in the sidebar fade."""
+    fig = go.Figure()
+    for (split_type, seed), run in history.groupby(["split_type", "seed"]):
+        name = f"{split_type} {seed}"
+        for column, colour, partition in (("train_rmse", GREY, "train"), ("validation_rmse", BLUE, "validation")):
+            fig.add_trace(go.Scatter(
+                x=run.epoch, y=run[column], mode="lines", opacity=1 if partition in emphasis else 0.3,
+                line=dict(color=colour, width=1.6, dash=SPLIT_DASH[split_type]),
+                hovertemplate=f"{name} · {'training' if partition == 'train' else 'validation'}"
+                              "<br>epoch %{x} · RMSE %{y:.2f}<extra></extra>"))
+        epoch = best[(split_type, seed)]
+        value = float(run.loc[run.epoch == epoch, "validation_rmse"].iloc[0])
+        train_value = clean_train[(split_type, seed)]
+        fig.add_trace(go.Scatter(x=[epoch], y=[train_value], mode="markers", opacity=1 if "train" in emphasis else 0.3,
+                                 marker=dict(size=8, color=GREY, line=dict(color="white", width=1.5)),
+                                 hovertemplate=f"{name}: training RMSE of the kept checkpoint {train_value:.2f}"
+                                               "<extra>without dropout</extra>"))
+        fig.add_trace(go.Scatter(x=[epoch], y=[value], mode="markers", opacity=1 if "validation" in emphasis else 0.3,
+                                 marker=dict(size=8, color=BLUE, line=dict(color="white", width=1.5)),
+                                 hovertemplate=f"{name}: best epoch {epoch} · validation RMSE {value:.2f}"
+                                               "<extra>checkpoint kept</extra>"))
+    fig.update_xaxes(title_text="Epoch", showgrid=False)
+    fig.update_yaxes(title_text="RMSE (log S)", range=[0, 1.5], showgrid=True, gridcolor=GRID)
     return _layout(fig, 300)
 
 

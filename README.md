@@ -41,7 +41,7 @@ Rules:
 
 1. A plan file must be named after its experiment.
 2. An existing experiment cannot be changed. A different plan needs a new experiment name.
-3. Only `esol.train` and `esol.evaluate` write to `runs/`, and only `esol.results` writes to `results/`.
+3. Only `esol.train` and `esol.evaluate` write to `runs/`. Only `esol.results` and `esol.export` (the dashboard bundle in `results/<experiment>/dashboard/`) write to `results/`.
 4. `config_id` is a short hash of the model and its settings, so identical settings always map to the same folder.
 5. Repeat *k* uses split file `seed-k` and training seed *k*. One number describes both.
 

@@ -1,0 +1,97 @@
+{
+  "experiment": "baseline",
+  "dataset_sha256": "8c06a76f0c6487d29ab0f903e6a7a7139f189ab3c1178f159c8be8964602f189",
+  "selection": "lowest mean validation RMSE over 3 random + 3 scaffold runs",
+  "partitions": [
+    "train",
+    "validation"
+  ],
+  "models": {
+    "attentivefp": {
+      "config_id": "82e71c64",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "hidden": 128,
+        "lr": 0.001,
+        "num_layers": 2,
+        "num_timesteps": 2,
+        "weight_decay": 1e-05
+      }
+    },
+    "graphsage": {
+      "config_id": "09655a72",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "hidden": 128,
+        "lr": 0.001,
+        "num_layers": 3,
+        "pooling": "mean",
+        "weight_decay": 1e-05
+      }
+    },
+    "gatv2": {
+      "config_id": "7f0dec7d",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "heads": 4,
+        "hidden": 128,
+        "lr": 0.001,
+        "num_layers": 3,
+        "pooling": "mean",
+        "weight_decay": 1e-05
+      }
+    },
+    "gcn": {
+      "config_id": "a71e7cd1",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "hidden": 128,
+        "lr": 0.001,
+        "num_layers": 3,
+        "pooling": "mean",
+        "weight_decay": 1e-05
+      }
+    },
+    "gat": {
+      "config_id": "a03ea826",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "heads": 4,
+        "hidden": 128,
+        "lr": 0.001,
+        "num_layers": 3,
+        "pooling": "mean",
+        "weight_decay": 1e-05
+      }
+    },
+    "gine": {
+      "config_id": "befe10c3",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "hidden": 128,
+        "lr": 0.001,
+        "num_layers": 3,
+        "pooling": "mean",
+        "weight_decay": 1e-05
+      }
+    },
+    "dmpnn": {
+      "config_id": "c3bb6e08",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "hidden": 128,
+        "lr": 0.001,
+        "num_layers": 3,
+        "pooling": "mean",
+        "weight_decay": 1e-05
+      }
+    }
+  }
+}

@@ -253,3 +253,36 @@ def functional_groups(groups: pd.DataFrame, overall: float, active: str | None, 
     fig.update_xaxes(title_text="RMSE (log S)", rangemode="tozero")
     fig.update_yaxes(type="category")
     return _layout(fig, 28 * len(groups) + 90)
+
+
+def characteristic_trends(panels: list[dict], selected: str, overall: float, columns: int = 5) -> go.Figure:
+    """Small multiples: RMSE per group (low → high) for each ordered characteristic, all on the same axes.
+    A rising line means error grows with that characteristic; a flat line means it hardly matters.
+    Kept next to characteristic_overview (the dumbbell) so either can be used."""
+    rows = -(-len(panels) // columns)
+    fig = make_subplots(rows=rows, cols=columns, shared_yaxes=True, vertical_spacing=0.2, horizontal_spacing=0.025,
+                        subplot_titles=[f"<b>{p['name']}</b>" if p["key"] == selected else p["name"] for p in panels])
+    top = max(float(p["groups"].rmse.max()) for p in panels)
+    for i, panel in enumerate(panels):
+        row, col = i // columns + 1, i % columns + 1
+        groups = panel["groups"]
+        x = list(range(len(groups)))
+        colour = BLUE if panel["key"] == selected else GREY
+        fig.add_trace(go.Scatter(
+            x=x, y=groups.rmse, mode="lines+markers", line=dict(color=colour, width=3 if colour == BLUE else 2),
+            marker=dict(size=[max(6, min(14, 4 + n ** 0.5 / 1.5)) for n in groups.molecules], color=colour,
+                        line=dict(color="white", width=1)),
+            customdata=[panel["key"]] * len(groups), text=groups.group.astype(str), meta=groups.molecules.tolist(),
+            **KEEP, hovertemplate=panel["name"] + " %{text}<br>RMSE %{y:.2f} · n=%{meta}<extra>click for detail</extra>"),
+            row=row, col=col)
+        fig.add_hline(y=overall, line=dict(color=GREY, dash="dash", width=1), row=row, col=col)
+        if panel["kind"] == "count":
+            ticks = groups.group.astype(str).tolist()
+        else:
+            ticks = ["low"] + [""] * (len(groups) - 2) + ["high"]
+        fig.update_xaxes(tickmode="array", tickvals=x, ticktext=ticks, range=[-0.4, len(groups) - 0.6],
+                         showgrid=False, tickfont=dict(size=10), row=row, col=col)
+    fig.update_yaxes(range=[0, top * 1.12], showgrid=True, gridcolor=GRID, tickfont=dict(size=10))
+    fig.update_yaxes(title_text="RMSE", col=1)
+    fig.update_annotations(font_size=12)
+    return _layout(fig, 230 * rows + 40)

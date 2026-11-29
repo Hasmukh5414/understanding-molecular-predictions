@@ -39,14 +39,6 @@ SHORT_NAMES = {"nearest_train_similarity": "Similarity to training", "functional
                "hbond_donors": "H-bond donors", "aromatic_fraction": "Aromatic proportion",
                "molecular_weight": "Molecular weight", "heavy_atoms": "Heavy atoms", "rings": "Rings",
                "rotatable_bonds": "Rotatable bonds"}
-# What each functional-group flag means (shown on hover). A molecule can have several.
-FUNCTIONAL_GROUPS = {
-    "hydroxyl": "–OH on carbon (alcohols, phenols)", "carboxylic acid": "–C(=O)OH",
-    "ester": "–C(=O)O–C", "ketone or aldehyde": "C=O between carbons or at a chain end",
-    "ether": "C–O–C", "amine": "nitrogen bonded to H or C (not an amide)", "amide": "–C(=O)N–",
-    "nitro": "–NO₂", "nitrile": "–C≡N", "halogen": "F, Cl, Br or I", "sulfur": "any sulfur atom",
-    "phosphorus": "any phosphorus atom (mostly organophosphate pesticides)", "aromatic ring": "benzene-like ring",
-}
 MEASUREMENT_NOISE = 0.6  # typical experimental uncertainty of aqueous solubility, log S units (0.5-0.7)
 
 
@@ -72,15 +64,15 @@ def load_bundle(folder: str) -> dict:
     return {"manifest": manifest, "molecules": molecules, "predictions": predictions, "runs": runs}
 
 
-def characteristic_bins(values: pd.Series, kind: str, q: int = 4) -> pd.Series:
-    """Readable groups: q quantile groups for continuous values, small counts as-is with an open top group."""
+def characteristic_bins(values: pd.Series, kind: str) -> pd.Series:
+    """Readable groups: quartiles for continuous values, small counts as-is with an open top group."""
     if kind == "count":
         top = 3 if values.max() > 3 else int(values.max())
         labels = values.clip(upper=top).astype(int).astype(str)
         labels[values >= top] = f"{top}+" if values.max() > top else str(top)
         order = [str(v) for v in range(top)] + [f"{top}+" if values.max() > top else str(top)]
         return pd.Categorical(labels, categories=order, ordered=True)
-    quartiles = pd.qcut(values, q, duplicates="drop")
+    quartiles = pd.qcut(values, 4, duplicates="drop")
     decimals = 2 if values.max() <= 1 else (1 if values.max() <= 20 else 0)
     edges = [values.min()] + [iv.right for iv in quartiles.cat.categories[:-1]] + [values.max()]
     labels = [f"{low:.{decimals}f} – {high:.{decimals}f}" for low, high in zip(edges[:-1], edges[1:])]
@@ -89,13 +81,3 @@ def characteristic_bins(values: pd.Series, kind: str, q: int = 4) -> pd.Series:
 
 def rmse(errors: pd.Series) -> float:
     return float(np.sqrt(np.mean(np.square(errors)))) if len(errors) else float("nan")
-
-
-def rmse_interval(errors, resamples: int = 400, seed: int = 0) -> tuple[float, float]:
-    """90% bootstrap interval of the RMSE: how much it could move with a different sample of molecules."""
-    values = np.asarray(errors, dtype=float)
-    if len(values) < 2:
-        return float("nan"), float("nan")
-    picks = np.random.default_rng(seed).integers(0, len(values), (resamples, len(values)))
-    low, high = np.percentile(np.sqrt(np.mean(values[picks] ** 2, axis=1)), [5, 95])
-    return float(low), float(high)

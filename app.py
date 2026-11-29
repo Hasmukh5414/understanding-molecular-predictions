@@ -4,10 +4,9 @@ Every block is linked through shared state:
   model           chosen by clicking a model in the comparison (or the sidebar)
   row_key         one prediction (split type | seed | molecule): click a point, a table row,
                   or the largest/smallest error button
-  group           a set of predictions: drag a box or lasso on any scatter plot, click a
-                  functional-group bar or a cell of the combination grid
-  characteristic  chosen by clicking a panel in "which molecules are hard?"; it is then crossed
-                  with similarity to training in the combination grid
+  group           a set of predictions: drag a box or lasso on any scatter plot, or click a
+                  functional-group bar
+  characteristic  chosen by clicking a row in the "which molecules are hard?" overview
 
 Split type and seed default to "All": every chart then pools the matching runs (the overall
 picture). Picking one narrows every block, the model comparison included.
@@ -23,9 +22,8 @@ import pandas as pd
 import streamlit as st
 
 from dashboard import charts
-from dashboard.data import (CHARACTERISTICS, FUNCTIONAL_GROUPS, MEASUREMENT_NOISE, MODEL_LABELS,
-                            PARTITION_LABELS, SHORT_NAMES, characteristic_bins, data_folder, load_bundle, rmse,
-                            rmse_interval)
+from dashboard.data import (CHARACTERISTICS, FAMILIES, MEASUREMENT_NOISE, MODEL_LABELS, PARTITION_LABELS,
+                            SHORT_NAMES, characteristic_bins, data_folder, load_bundle, rmse)
 from dashboard.molecule import structure_svg
 
 st.set_page_config(page_title="Understanding Molecular Predictions", layout="wide")
@@ -89,32 +87,6 @@ def on_overview_click() -> None:
     state.nonce += 1
 
 
-def on_combination_click() -> None:
-    """A grid cell (one group of each characteristic) becomes the group; clicking it again clears it."""
-    if points := selection("combination").get("points"):
-        x_value, y_value = (str(v) for v in points[0]["customdata"])
-        x_col, y_col = combination_columns(state.characteristic or state.get("top_characteristic"))
-        same = state.group and state.group.get("values") == [x_value, y_value] and state.group.get("columns") == [x_col, y_col]
-        state.group = None if same else {
-            "kind": "combination", "columns": [x_col, y_col], "values": [x_value, y_value],
-            "label": f"{SHORT_NAMES[x_col].lower()} {x_value} & {SHORT_NAMES[y_col].lower()} {y_value}"}
-    state.nonce += 1
-
-
-def combination_columns(column: str) -> tuple[str, str]:
-    """The chosen characteristic against similarity to training (or against size, if it is similarity)."""
-    return (column, "heavy_atoms") if column == "nearest_train_similarity" else (column, "nearest_train_similarity")
-
-
-def combination_bins(frame: pd.DataFrame, x_col: str, y_col: str) -> tuple[pd.Series, pd.Series]:
-    """x: the characteristic's usual groups; y: thirds, so each cell keeps enough molecules."""
-    x = pd.Series(characteristic_bins(frame[x_col], CHARACTERISTICS[x_col][1]), index=frame.index)
-    y_kind = CHARACTERISTICS[y_col][1]
-    y = pd.Series(characteristic_bins(frame[y_col], y_kind, q=3) if y_kind == "quantile"
-                  else characteristic_bins(frame[y_col], y_kind), index=frame.index)
-    return x, y
-
-
 def on_functional_group_click() -> None:
     if points := selection("fg").get("points"):
         value = str(points[0]["customdata"])
@@ -142,9 +114,6 @@ def group_members(frame: pd.DataFrame, group: dict) -> set:
     """Functional groups are rules re-applied to the current view; box/lasso selections are fixed sets."""
     if group["kind"] == "functional_groups":
         return set(frame.row_key[frame[f"fg_{group['value']}"]])
-    if group["kind"] == "combination":  # bins are recomputed for the current view
-        x, y = combination_bins(frame, *group["columns"])
-        return set(frame.row_key[(x.astype(str) == group["values"][0]) & (y.astype(str) == group["values"][1])])
     return set(group["keys"]) & set(frame.row_key)
 
 
@@ -297,87 +266,110 @@ st.caption("On any scatter plot: click a point to inspect the molecule. To selec
 # ---------- ④ which molecules are hard ----------
 
 
-def with_interval(rows: list[dict], errors: list) -> pd.DataFrame:
-    out = pd.DataFrame(rows)
-    out[["low", "high"]] = [rmse_interval(e) for e in errors]
+def characteristic_groups(frame: pd.DataFrame, column: str) -> pd.DataFrame:
+    kind = CHARACTERISTICS[column][1]
+    if kind == "groups":
+        rows = [{"group": c[3:], "molecules": int(frame[c].sum()), "bias": frame.error[frame[c]].mean(),
+                 "rmse": rmse(frame.error[frame[c]])} for c in FG_COLUMNS if frame[c].any()]
+        return pd.DataFrame(rows)
+    labels = pd.Series(characteristic_bins(frame[column], kind), index=frame.index)
+    table = frame.assign(group=labels).groupby("group", observed=True)
+    out = table.agg(molecules=("error", "size"), bias=("error", "mean")).reset_index()
+    out["rmse"] = table.error.apply(rmse).values
+    out["group"] = out.group.astype(str)
     return out
 
 
-def characteristic_groups(frame: pd.DataFrame, column: str) -> pd.DataFrame:
-    """RMSE, bias and 90% interval per group of one characteristic (or per functional group)."""
-    if CHARACTERISTICS[column][1] == "groups":
-        members = {c[3:]: frame.error[frame[c]] for c in FG_COLUMNS if frame[c].sum() >= 5}
-        rows = [{"group": g, "molecules": len(e), "bias": e.mean(), "rmse": rmse(e),
-                 "description": FUNCTIONAL_GROUPS.get(g, "")} for g, e in members.items()]
-        return with_interval(rows, list(members.values()))
-    labels = pd.Series(characteristic_bins(frame[column], CHARACTERISTICS[column][1]), index=frame.index)
-    parts = [(str(g), frame.error[labels == g]) for g in labels.cat.categories if (labels == g).sum() >= 5]
-    rows = [{"group": g, "molecules": len(e), "bias": e.mean(), "rmse": rmse(e)} for g, e in parts]
-    return with_interval(rows, [e for _, e in parts])
+# "trends": small multiples of RMSE per group for every ordered characteristic, functional groups as bars.
+# "dumbbell": the earlier single overview (easiest vs hardest group per characteristic). Switch here to compare.
+OVERVIEW_STYLE = "trends"
 
-
-panels = []
+overview_rows, panels = [], []
 for column, (label, kind, family) in CHARACTERISTICS.items():
-    if kind == "groups":
-        continue
     groups = characteristic_groups(run, column)
-    if len(groups) >= 2:
+    groups = groups[groups.molecules >= 5].reset_index(drop=True)
+    if len(groups) < 2:
+        continue
+    low, high = groups.loc[groups.rmse.idxmin()], groups.loc[groups.rmse.idxmax()]
+    overview_rows.append({"key": column, "kind": kind, "family": family, "name": SHORT_NAMES[column],
+                          "low": low.rmse, "high": high.rmse, "low_group": low.group, "high_group": high.group})
+    if kind != "groups":
         panels.append({"key": column, "kind": kind, "name": SHORT_NAMES[column], "groups": groups,
-                       "range": float(groups.rmse.max() - groups.rmse.min())})
+                       "range": high.rmse - low.rmse})
+overview = pd.DataFrame(overview_rows)
+overview["range"] = overview.high - overview.low
+overview["family_order"] = overview.family.map(FAMILIES.index)
+overview = overview.sort_values(["family_order", "range"], ascending=[True, False]).reset_index(drop=True)
+first_of_family = ~overview.family.duplicated()
+overview["label"] = [f"<span style='color:{charts.GREY}'>{f if first else ''}</span>  {n}"
+                     for f, first, n in zip(overview.family, first_of_family, overview.name)]
 panels.sort(key=lambda p: p["range"], reverse=True)
-state.top_characteristic = panels[0]["key"]
-if state.characteristic not in {p["key"] for p in panels}:
+ordered = overview[overview.kind != "groups"]
+top = ordered.loc[ordered.range.idxmax()]
+allowed = set(overview.key) if OVERVIEW_STYLE == "dumbbell" else set(ordered.key)
+if state.characteristic not in allowed:
     state.characteristic = None
-shown = state.characteristic or panels[0]["key"]
-top = panels[0]["groups"]
-easy, hard = top.loc[top.rmse.idxmin()], top.loc[top.rmse.idxmax()]
+shown = state.characteristic or top.key
+
+
+def show_detail(column: str) -> None:
+    label, kind, _ = CHARACTERISTICS[column]
+    row = overview[overview.key == column].iloc[0]
+    st.markdown(f"**{label}** · hardest: {row.high_group} (RMSE {row.high:.2f}) · "
+                f"easiest: {row.low_group} ({row.low:.2f})")
+    if kind == "quantile":
+        figure = charts.numeric_detail(run, column, label, state.row_key, group_keys, overall)
+        st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
+                        selection_mode=("points", "box", "lasso"), width="stretch")
+        st.caption("Each dot is a molecule. Teal: RMSE per fifth of the molecules. "
+                   "Box-select a range to make it the group.")
+    elif kind == "count":
+        labels = pd.Series(characteristic_bins(run[column], kind), index=run.index)
+        order = [str(c) for c in labels.cat.categories if (labels == c).any()]
+        figure = charts.count_detail(run, labels.astype(str), order, label, state.row_key, group_keys, overall)
+        st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
+                        selection_mode=("points", "box", "lasso"), width="stretch")
+        st.caption("Each dot is a molecule. Box: spread of errors per count. Teal: RMSE per count. "
+                   "Box-select points to make a group.")
+    else:
+        show_functional_groups()
 
 
 def show_functional_groups() -> None:
     groups = characteristic_groups(run, "functional_groups")
+    marked = {c[3:] for c in FG_COLUMNS if selected_row is not None and selected_row[c]}
     active = state.group["value"] if state.group and state.group["kind"] == "functional_groups" else None
-    st.markdown("**Functional groups** · chemical building blocks such as –OH or –C(=O)N– (hover for each)")
-    st.plotly_chart(charts.functional_groups(groups, overall, active), key=chart_key("fg"),
+    st.plotly_chart(charts.functional_groups(groups, overall, active, marked), key=chart_key("fg"),
                     on_select=on_functional_group_click, selection_mode="points", width="stretch")
-    st.caption("A molecule with several groups counts in each. Whisker: 90% interval; when it crosses the dashed "
-               "line the difference may be chance. Click a bar to make it the group, again to clear.")
-
-
-def show_combination(column: str) -> None:
-    x_col, y_col = combination_columns(column)
-    x, y = combination_bins(run, x_col, y_col)
-    cells = run.assign(x=x, y=y).groupby(["y", "x"], observed=True).error
-    table = cells.agg(rmse=rmse, molecules="size").reset_index()
-    table = table[table.molecules >= 5]
-    table[["x", "y"]] = table[["x", "y"]].astype(str)
-    worst, best = table.loc[table.rmse.idxmax()], table.loc[table.rmse.idxmin()]
-    def cell(row):
-        return f"{SHORT_NAMES[x_col].lower()} {row.x}, {SHORT_NAMES[y_col].lower()} {row.y}"
-    st.markdown(f"**{SHORT_NAMES[x_col]} × {SHORT_NAMES[y_col].lower()}**  \nhardest: {cell(worst)} "
-                f"(RMSE {worst.rmse:.2f})  \neasiest: {cell(best)} ({best.rmse:.2f})")
-    active = (tuple(state.group["values"]) if state.group and state.group["kind"] == "combination"
-              and state.group["columns"] == [x_col, y_col] else None)
-    st.plotly_chart(charts.combination_grid(table, CHARACTERISTICS[x_col][0], CHARACTERISTICS[y_col][0], active),
-                    key=chart_key("combination"), on_select=on_combination_click, selection_mode="points",
-                    width="stretch")
-    st.caption("Both characteristics at once: does one still matter when the other is held fixed? "
-               "Darker = larger error. Click a cell to make it the group; click a panel above to change the row.")
+    st.caption("A molecule with several groups counts in each. Click a bar to focus on it; click again to clear. "
+               "Orange outline: groups of the selected molecule.")
 
 
 st.subheader("④ Which kinds of molecules are hard?")
-direction = "rises" if hard.group == top.group.iloc[-1] else "falls" if hard.group == top.group.iloc[0] else "changes"
-st.markdown(f"**Error {direction} most with {panels[0]['name'].lower()}: RMSE {easy.rmse:.2f} ({easy.group}) → "
-            f"{hard.rmse:.2f} ({hard.group})**")
-st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
-                on_select=on_overview_click, selection_mode="points", width="stretch")
-st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for high "
-           "values; flat line = hardly matters. Whisker: 90% interval (how much the RMSE could move with other "
-           "molecules). Dashed: all molecules. Click a panel's line to cross it with similarity below.")
-fg_col, combo_col = st.columns(2)
-with fg_col:
-    show_functional_groups()
-with combo_col:
-    show_combination(shown)
+direction = "rises" if top.high_group == panels[0]["groups"].group.iloc[-1] else "changes"
+st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
+            f"{top.high:.2f} ({top.high_group})**")
+if OVERVIEW_STYLE == "trends":
+    st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
+                    on_select=on_overview_click, selection_mode="points", width="stretch")
+    st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
+               "high values; flat line = hardly matters. Dashed: all molecules. Dot size: number of molecules. "
+               "Click a panel's line for its detail below.")
+    fg_col, detail_col = st.columns(2)
+    with fg_col:
+        st.markdown("**Functional groups** (no low-to-high order, so shown as sorted bars)")
+        show_functional_groups()
+    with detail_col:
+        show_detail(shown)
+else:
+    over_col, detail_col = st.columns([1, 1])
+    with over_col:
+        st.plotly_chart(charts.characteristic_overview(overview, shown, overall), key=chart_key("overview"),
+                        on_select=on_overview_click, selection_mode="points", width="stretch")
+        st.caption("Each row: error in the easiest (○) and hardest (●) group of that characteristic. "
+                   "A long line means it matters. Click a row for detail →")
+    with detail_col:
+        show_detail(shown)
 
 # ---------- ⑤ molecules ----------
 

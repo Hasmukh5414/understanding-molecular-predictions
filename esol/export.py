@@ -10,6 +10,9 @@ results/<experiment>/dashboard/
                    best epoch, epochs run, parameter count
   predictions.csv  one row per (model, split type, seed, molecule): partition, prediction, error,
                    similarity to the closest training molecule of that split
+  history.csv      one row per (model, split type, seed, epoch): training curve. train_rmse is the
+                   training loss converted to log S (sqrt(MSE) x target scale); it is measured with
+                   dropout on, during the epoch, so it reads slightly higher than a clean training RMSE
   manifest.json    source experiment, chosen settings, available partitions
 
 Test partitions are included only when every exported run has been scored by esol.evaluate.
@@ -103,7 +106,7 @@ def export(experiment: str) -> dict:
 
     neighbours = {(s, k): nearest_training_neighbours(data, load_split(s, k, data)["split"])
                   for s in SPLIT_TYPES for k in SEEDS}
-    predictions, runs = [], []
+    predictions, runs, histories = [], [], []
     params = dict(zip(chosen["model"], chosen["params"]))
     for (model, split_type, seed), folder in run_dirs.items():
         frames = [pd.read_csv(folder / "predictions.csv")]
@@ -117,7 +120,13 @@ def export(experiment: str) -> dict:
         frame["error"] = frame["predicted_log_s"] - frame["measured_log_s"]
         predictions.append(frame)
         trained = json.loads((folder / "metrics.json").read_text())
-        parameters = json.loads((folder / "config.json").read_text())["parameter_count"]
+        config = json.loads((folder / "config.json").read_text())
+        parameters = config["parameter_count"]
+        history = pd.read_csv(folder / "history.csv")
+        histories.append(pd.DataFrame({
+            "model": model, "split_type": split_type, "seed": seed, "epoch": history["epoch"],
+            "train_rmse": history["train_loss"].pow(0.5) * config["target_scale"],
+            "validation_rmse": history["validation_rmse"]}))
         for partition, part in frame.groupby("partition"):
             scores = regression_metrics(part["measured_log_s"].to_numpy(), part["predicted_log_s"].to_numpy())
             runs.append({"model": model, "split_type": split_type, "seed": seed, "partition": partition,
@@ -129,6 +138,7 @@ def export(experiment: str) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     molecule_table().to_csv(output / "molecules.csv", index=False)
     pd.DataFrame(runs).to_csv(output / "runs.csv", index=False)
+    pd.concat(histories).to_csv(output / "history.csv", index=False, float_format="%.5f")
     pd.concat(predictions).sort_values(["model", "split_type", "seed", "record_id"]).to_csv(
         output / "predictions.csv", index=False, float_format="%.5f")
     manifest = {"experiment": experiment, "dataset_sha256": DATA_SHA256,

@@ -213,27 +213,22 @@ st.markdown(f"**{MODEL_LABELS[model]}:** {chips} · {first.parameter_count / 100
 st.caption(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
            "Click a model to investigate it below.")
 
-if bundle["history"] is not None:
+if bundle["history"] is not None and seed_choice != "all":
+    # One run per split type: only when a single seed is chosen in the sidebar (Run details).
     curves = select_runs(bundle["history"][bundle["history"].model == model])
     validated = select_runs(runs[(runs.model == model) & (runs.partition == "validation")])
     best_epochs = {(r.split_type, r.seed): int(r.best_epoch) for r in validated.itertuples()}
-    trained = select_runs(runs[(runs.model == model) & (runs.partition == "train")])
-    st.markdown(f"**How did {MODEL_LABELS[model]} train?** Kept checkpoint: training RMSE "
-                f"{trained.rmse.mean():.2f}, validation RMSE {validated.rmse.mean():.2f}"
-                f"{' (mean over runs)' if len(trained) > 1 else ''}; best epoch "
-                + (f"{model_runs.best_epoch.min()}–{model_runs.best_epoch.max()}" if len(model_runs) > 1
-                   else f"{first.best_epoch}"))
-    if seed_choice == "all":
-        curve_seed = st.radio("Run shown", [0, 1, 2], horizontal=True, format_func=lambda k: f"Seed {k}",
-                              key="curve_seed", help="Each seed is its own run with its own curve; pick one to view.")
-    else:
-        curve_seed = seed_choice
-    st.plotly_chart(charts.training_curves(curves, best_epochs, split_types, curve_seed), key=chart_key("curves"),
+    kept = " · ".join(f"{r.split_type} kept epoch {r.best_epoch}, validation RMSE {r.rmse:.2f}"
+                      for r in validated.itertuples())
+    st.markdown(f"**How did {MODEL_LABELS[model]} train? Seed {seed_choice}:** {kept}")
+    st.plotly_chart(charts.training_curves(curves, best_epochs, split_types, seed_choice), key=chart_key("curves"),
                     width="stretch")
     st.caption("Each run trains until its validation error has not improved for "
                f"{TRAINING_PATIENCE} epochs (shaded), then the epoch with the lowest validation error is kept. "
                "The training line is measured during training with dropout on, so it reads higher than the "
-               "training RMSE above.")
+               "kept checkpoint's training RMSE.")
+elif bundle["history"] is not None:
+    st.caption("Training curves: pick a seed under *Run details* in the sidebar.")
 
 # ---------- ② headline numbers ----------
 

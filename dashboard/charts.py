@@ -107,46 +107,40 @@ def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, 
     return _layout(fig, 300)
 
 
-def training_curves(history: pd.DataFrame, best: dict, split_types: list[str], seeds: list[int]) -> go.Figure:
-    """One small panel per run (rows: split type, columns: seed), each with its own training and validation
-    RMSE per epoch. Dotted line: the run's best validation epoch, the checkpoint that was kept. Shaded: the
-    epochs after it without improvement, until early stopping. All panels share the axes."""
-    rows, cols = len(split_types), len(seeds)
-    titles = [f"{split_type.capitalize()} split · seed {seed}" for split_type in split_types for seed in seeds]
-    fig = make_subplots(rows=rows, cols=cols, shared_xaxes=True, shared_yaxes=True, subplot_titles=titles,
-                        horizontal_spacing=0.03, vertical_spacing=0.16)
-    last_epoch = int(history.epoch.max())
-    for r, split_type in enumerate(split_types, 1):
-        for c, seed in enumerate(seeds, 1):
-            run = history[(history.split_type == split_type) & (history.seed == seed)]
-            first_panel = r == 1 and c == 1
-            for column, colour, name in (("train_rmse", GREY, "Training error (measured during training)"),
-                                         ("validation_rmse", BLUE, "Validation error")):
-                fig.add_trace(go.Scatter(x=run.epoch, y=run[column], mode="lines", line=dict(color=colour, width=1.6),
-                                         name=name, legendgroup=name, showlegend=first_panel,
-                                         hovertemplate=f"{name}<br>epoch %{{x}} · RMSE %{{y:.2f}}<extra></extra>"),
-                              row=r, col=c)
-            epoch, stopped = best[(split_type, seed)], int(run.epoch.max())
-            value = float(run.loc[run.epoch == epoch, "validation_rmse"].iloc[0])
-            fig.add_vrect(x0=epoch, x1=stopped, fillcolor="rgba(156,156,156,0.12)", line_width=0, row=r, col=c)
-            fig.add_vline(x=epoch, line=dict(color=BLUE, dash="dot", width=1.5), row=r, col=c)
-            fig.add_trace(go.Scatter(x=[epoch], y=[value], mode="markers", name="Kept checkpoint (best validation epoch)",
-                                     legendgroup="kept", showlegend=first_panel,
-                                     marker=dict(size=8, color=BLUE, line=dict(color="white", width=1.5)),
-                                     hovertemplate=f"kept epoch {epoch} · validation RMSE {value:.2f}<br>"
-                                                   f"stopped at epoch {stopped}<extra></extra>"), row=r, col=c)
-            index = (r - 1) * cols + c
-            fig.add_annotation(x=epoch, y=1.35, xref=f"x{index if index > 1 else ''}", yref=f"y{index if index > 1 else ''}",
-                               text=f"epoch {epoch} · {value:.2f}", showarrow=False, xanchor="right", xshift=-4,
-                               font=dict(size=10, color=BLUE))
-    fig.update_xaxes(showgrid=False, range=[0, last_epoch + 2])
-    fig.update_xaxes(title_text="Epoch", row=rows)
+def training_curves(history: pd.DataFrame, best: dict, split_types: list[str], seed: int) -> go.Figure:
+    """One run per split type (the chosen seed), one panel each: training and validation RMSE per epoch.
+    Dotted line + dot: the best validation epoch, the checkpoint that was kept. Shaded: the epochs after it
+    without improvement, until early stopping."""
+    fig = make_subplots(rows=1, cols=len(split_types), shared_yaxes=True, horizontal_spacing=0.05,
+                        subplot_titles=[f"{SPLIT_TITLES[s]} · seed {seed}" for s in split_types])
+    for col, split_type in enumerate(split_types, 1):
+        run = history[(history.split_type == split_type) & (history.seed == seed)]
+        for column, colour, name in (("train_rmse", GREY, "Training error (measured during training)"),
+                                     ("validation_rmse", BLUE, "Validation error")):
+            fig.add_trace(go.Scatter(x=run.epoch, y=run[column], mode="lines", line=dict(color=colour, width=2),
+                                     name=name, legendgroup=name, showlegend=col == 1,
+                                     hovertemplate=f"{name}<br>epoch %{{x}} · RMSE %{{y:.2f}}<extra></extra>"),
+                          row=1, col=col)
+        epoch, stopped = best[(split_type, seed)], int(run.epoch.max())
+        value = float(run.loc[run.epoch == epoch, "validation_rmse"].iloc[0])
+        fig.add_vrect(x0=epoch, x1=stopped, fillcolor="rgba(156,156,156,0.12)", line_width=0, row=1, col=col)
+        fig.add_vline(x=epoch, line=dict(color=BLUE, dash="dot", width=1.5), row=1, col=col)
+        fig.add_trace(go.Scatter(x=[epoch], y=[value], mode="markers", name="Kept checkpoint (best validation epoch)",
+                                 legendgroup="kept", showlegend=col == 1,
+                                 marker=dict(size=9, color=BLUE, line=dict(color="white", width=1.5)),
+                                 hovertemplate=f"kept epoch {epoch} · validation RMSE {value:.2f}<extra></extra>"),
+                      row=1, col=col)
+        xref = "x" if col == 1 else f"x{col}"
+        fig.add_annotation(x=epoch, y=1.3, xref=xref, yref="y", text=f"kept: epoch {epoch}<br>validation {value:.2f}",
+                           showarrow=False, xanchor="right", align="right", xshift=-6, font=dict(size=11, color=BLUE))
+        fig.add_annotation(x=(epoch + stopped) / 2, y=1.3, xref=xref, yref="y",
+                           text=f"{stopped - epoch} epochs without<br>improvement → stop", showarrow=False,
+                           font=dict(size=11, color=GREY))
+    fig.update_xaxes(title_text="Epoch", showgrid=False)
     fig.update_yaxes(range=[0, 1.5], showgrid=True, gridcolor=GRID)
-    for r in range(1, rows + 1):
-        fig.update_yaxes(title_text="RMSE (log S)", row=r, col=1)
-    fig.update_annotations(font_size=11)
-    _layout(fig, 200 * rows + 110)
-    fig.update_layout(showlegend=True, legend=dict(orientation="h", yanchor="bottom", y=1.06, x=0), margin=dict(t=80))
+    fig.update_yaxes(title_text="RMSE (log S)", col=1)
+    _layout(fig, 340)
+    fig.update_layout(showlegend=True, legend=dict(orientation="h", yanchor="bottom", y=1.12, x=0), margin=dict(t=70))
     return fig
 
 

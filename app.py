@@ -6,7 +6,7 @@ Every block is linked through shared state:
                   or the largest/smallest error button
   group           a set of predictions: drag a box or lasso on any scatter plot, or click a
                   functional-group bar
-  characteristic  chosen by clicking a row in the "which molecules are hard?" overview
+  characteristic  chosen by clicking a panel in "error by molecular characteristics"; shown in the detail chart
 
 Split type and seed default to "All": every chart then pools the matching runs (the overall
 picture). Picking one narrows every block, the model comparison included.
@@ -22,7 +22,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard import charts
-from dashboard.data import (CHARACTERISTICS, FAMILIES, MEASUREMENT_NOISE, MODEL_LABELS, PARTITION_LABELS,
+from dashboard.data import (CHARACTERISTICS, MEASUREMENT_NOISE, MODEL_LABELS, PARTITION_LABELS,
                             SHORT_NAMES, characteristic_bins, data_folder, load_bundle, rmse)
 from dashboard.molecule import structure_svg
 
@@ -311,34 +311,24 @@ def characteristic_groups(frame: pd.DataFrame, column: str) -> pd.DataFrame:
     return out
 
 
-# "trends": small multiples of RMSE per group for every ordered characteristic, functional groups as bars.
-# "dumbbell": the earlier single overview (easiest vs hardest group per characteristic). Switch here to compare.
-OVERVIEW_STYLE = "trends"
-
+# Small multiples of RMSE per group for every ordered characteristic; functional groups as sorted bars.
 overview_rows, panels = [], []
-for column, (label, kind, family) in CHARACTERISTICS.items():
+for column, (label, kind, _) in CHARACTERISTICS.items():
+    if kind == "groups":
+        continue
     groups = characteristic_groups(run, column)
     groups = groups[groups.molecules >= 5].reset_index(drop=True)
     if len(groups) < 2:
         continue
     low, high = groups.loc[groups.rmse.idxmin()], groups.loc[groups.rmse.idxmax()]
-    overview_rows.append({"key": column, "kind": kind, "family": family, "name": SHORT_NAMES[column],
-                          "low": low.rmse, "high": high.rmse, "low_group": low.group, "high_group": high.group})
-    if kind != "groups":
-        panels.append({"key": column, "kind": kind, "name": SHORT_NAMES[column], "groups": groups,
-                       "range": high.rmse - low.rmse})
+    overview_rows.append({"key": column, "name": SHORT_NAMES[column], "low": low.rmse, "high": high.rmse,
+                          "low_group": low.group, "high_group": high.group, "range": high.rmse - low.rmse})
+    panels.append({"key": column, "kind": kind, "name": SHORT_NAMES[column], "groups": groups,
+                   "range": high.rmse - low.rmse})
 overview = pd.DataFrame(overview_rows)
-overview["range"] = overview.high - overview.low
-overview["family_order"] = overview.family.map(FAMILIES.index)
-overview = overview.sort_values(["family_order", "range"], ascending=[True, False]).reset_index(drop=True)
-first_of_family = ~overview.family.duplicated()
-overview["label"] = [f"<span style='color:{charts.GREY}'>{f if first else ''}</span>  {n}"
-                     for f, first, n in zip(overview.family, first_of_family, overview.name)]
 panels.sort(key=lambda p: p["range"], reverse=True)
-ordered = overview[overview.kind != "groups"]
-top = ordered.loc[ordered.range.idxmax()]
-allowed = set(overview.key) if OVERVIEW_STYLE == "dumbbell" else set(ordered.key)
-if state.characteristic not in allowed:
+top = overview.loc[overview.range.idxmax()]
+if state.characteristic not in set(overview.key):
     state.characteristic = None
 shown = state.characteristic or top.key
 
@@ -362,8 +352,6 @@ def show_detail(column: str) -> None:
                         selection_mode=("points", "box", "lasso"), width="stretch")
         st.caption("Each dot is a molecule. Box: spread of errors per count. Teal: RMSE per count. "
                    "Box-select points to make a group.")
-    else:
-        show_functional_groups()
 
 
 def show_functional_groups() -> None:
@@ -380,31 +368,21 @@ direction = "rises" if top.high_group == panels[0]["groups"].group.iloc[-1] else
 st.subheader("Error by molecular characteristics")
 st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
             f"{top.high:.2f} ({top.high_group})**")
-if OVERVIEW_STYLE == "trends":
-    st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
-                    on_select=on_overview_click, selection_mode="points", width="stretch")
-    st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
-               "high values; flat line = hardly matters. Dotted: all molecules. Dot size: number of molecules. "
-               + ("Solid line: random split, dashed line: scaffold split. " if both_splits else "") +
-               "Click a panel's line for its detail below.")
-    fg_col, detail_col = st.columns(2)
-    with fg_col:
-        fg = characteristic_groups(run, "functional_groups")
-        fg = fg[fg.molecules >= 10].sort_values("rmse")
-        st.markdown(f"**Functional groups: hardest with {fg.group.iloc[-1]}** (RMSE {fg.rmse.iloc[-1]:.2f}), "
-                    f"easiest with {fg.group.iloc[0]} ({fg.rmse.iloc[0]:.2f})")
-        show_functional_groups()
-    with detail_col:
-        show_detail(shown)
-else:
-    over_col, detail_col = st.columns([1, 1])
-    with over_col:
-        st.plotly_chart(charts.characteristic_overview(overview, shown, overall), key=chart_key("overview"),
-                        on_select=on_overview_click, selection_mode="points", width="stretch")
-        st.caption("Each row: error in the easiest (○) and hardest (●) group of that characteristic. "
-                   "A long line means it matters. Click a row for detail →")
-    with detail_col:
-        show_detail(shown)
+st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
+                on_select=on_overview_click, selection_mode="points", width="stretch")
+st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
+           "high values; flat line = hardly matters. Dotted: all molecules. Dot size: number of molecules. "
+           + ("Solid line: random split, dashed line: scaffold split. " if both_splits else "") +
+           "Click a panel's line for its detail below.")
+fg_col, detail_col = st.columns(2)
+with fg_col:
+    fg = characteristic_groups(run, "functional_groups")
+    fg = fg[fg.molecules >= 10].sort_values("rmse")
+    st.markdown(f"**Functional groups: hardest with {fg.group.iloc[-1]}** (RMSE {fg.rmse.iloc[-1]:.2f}), "
+                f"easiest with {fg.group.iloc[0]} ({fg.rmse.iloc[0]:.2f})")
+    show_functional_groups()
+with detail_col:
+    show_detail(shown)
 
 # ---------- molecules ----------
 

@@ -33,7 +33,6 @@ CHARACTERISTICS = {
     "rings": ("Rings", "count", "Size"),
     "rotatable_bonds": ("Rotatable bonds", "count", "Size"),
 }
-FAMILIES = ["Familiarity", "Composition", "Polarity", "Size"]
 SHORT_NAMES = {"nearest_train_similarity": "Similarity to training", "functional_groups": "Functional groups",
                "halogens": "Halogens", "logp": "logP", "polar_surface_area": "Polar surface area",
                "hbond_donors": "H-bond donors", "aromatic_fraction": "Aromatic proportion",

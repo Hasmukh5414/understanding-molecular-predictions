@@ -5,7 +5,7 @@ Each chart type matches its question:
   training_curves           line                 training and validation RMSE per epoch, best epoch marked
   parity, error_vs_esol     scatter              every prediction; click one molecule
   residuals                 scatter + trend      signed error against measured log S (direction visible)
-  characteristic_overview   dumbbell             all characteristics at once: error in easiest vs hardest group
+  characteristic_trends     small multiples      RMSE per group (low → high) for every characteristic
   numeric_detail            scatter + trend      error against a continuous characteristic
   count_detail              box + points         error per count (rings, bonds...)
   functional_groups         horizontal bars      error per functional group, sorted
@@ -214,31 +214,6 @@ def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | 
     return _layout(fig, 430)
 
 
-def characteristic_overview(rows: pd.DataFrame, selected: str, overall: float) -> go.Figure:
-    """Dumbbell per characteristic: RMSE in its easiest (○) and hardest (●) group. Long = it matters."""
-    rows = rows.iloc[::-1]  # plotly draws the first category at the bottom
-    fig = go.Figure()
-    for row in rows.itertuples():
-        colour = BLUE if row.key == selected else GREY
-        fig.add_trace(go.Scatter(x=[row.low, row.high], y=[row.label, row.label], mode="lines",
-                                 line=dict(color=colour, width=4 if row.key == selected else 2), hoverinfo="skip"))
-    for end, label_col in (("low", "low_group"), ("high", "high_group")):
-        fig.add_trace(go.Scatter(
-            x=rows[end], y=rows.label, mode="markers+text" if end == "high" else "markers",
-            text=rows[label_col], textposition="middle right", textfont=dict(size=11, color=GREY),
-            marker=dict(size=11, color=[BLUE if k == selected else GREY for k in rows.key],
-                        symbol="circle-open" if end == "low" else "circle", line=dict(width=2)),
-            customdata=rows.key, **KEEP,
-            hovertemplate="%{y}<br>" + ("easiest" if end == "low" else "hardest")
-                          + " group %{text}: RMSE %{x:.2f}<extra>click for detail</extra>"))
-    _reference_line(fig, overall, f"all molecules {overall:.2f}")
-    span = float(rows.high.max() - rows.low.min())
-    fig.update_xaxes(title_text="RMSE: easiest ○ → hardest ● group",
-                     range=[rows.low.min() - span * 0.08, rows.high.max() + span * 0.55])
-    fig.update_yaxes(type="category", tickfont=dict(size=12))
-    return _layout(fig, 32 * len(rows) + 90)
-
-
 def numeric_detail(points: pd.DataFrame, column: str, title: str, selected_key: str | None,
                    group_keys: set | None, overall: float) -> go.Figure:
     """Absolute error against a continuous characteristic, with RMSE per quintile as the trend."""
@@ -306,7 +281,7 @@ def functional_groups(groups: pd.DataFrame, overall: float, active: str | None, 
 def characteristic_trends(panels: list[dict], selected: str, overall: float, columns: int = 5) -> go.Figure:
     """Small multiples: RMSE per group (low → high) for each ordered characteristic, all on the same axes.
     A rising line means error grows with that characteristic; a flat line means it hardly matters.
-    Kept next to characteristic_overview (the dumbbell) so either can be used."""
+    Random and scaffold splits are drawn as separate lines when both are shown."""
     rows = -(-len(panels) // columns)
     fig = make_subplots(rows=rows, cols=columns, shared_yaxes=True, vertical_spacing=0.2, horizontal_spacing=0.025,
                         subplot_titles=[f"<b>{p['name']}</b>" if p["key"] == selected else p["name"] for p in panels])

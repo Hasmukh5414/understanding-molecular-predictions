@@ -15,24 +15,31 @@ MODEL_LABELS = {"gcn": "GCN", "graphsage": "GraphSAGE", "gat": "GAT", "gatv2": "
                 "gine": "GINE", "attentivefp": "AttentiveFP", "dmpnn": "D-MPNN"}
 PARTITION_LABELS = {"test": "Test", "validation": "Validation", "train": "Training"}
 
-# Characteristics offered in the "error by characteristic" chart: column -> (label, kind).
+# Characteristics in the "which molecules are hard?" overview: column -> (label, kind, family).
+# SHORT_NAMES label the overview rows; the full label is used for axes.
+# kind: "quantile" = continuous (scatter), "count" = small integers (box per count),
+#       "groups" = functional groups, a molecule can belong to several (fg_<name> columns).
 # logP, molecular weight, aromatic proportion and rotatable bonds are the four ESOL-equation terms.
-# "groups" = functional groups; a molecule can belong to several (fg_<name> columns).
 CHARACTERISTICS = {
-    "nearest_train_similarity": ("Similarity to closest training molecule", "quantile"),
-    "functional_groups": ("Functional groups", "groups"),
-    "logp": ("logP (lipophilicity)", "quantile"),
-    "molecular_weight": ("Molecular weight (g/mol)", "quantile"),
-    "aromatic_fraction": ("Aromatic proportion (share of heavy atoms)", "quantile"),
-    "polar_surface_area": ("Polar surface area (Å²)", "quantile"),
-    "heavy_atoms": ("Heavy atoms", "quantile"),
-    "rings": ("Rings", "count"),
-    "rotatable_bonds": ("Rotatable bonds", "count"),
-    "hbond_donors": ("H-bond donors", "count"),
-    "halogens": ("Halogen atoms", "count"),
+    "nearest_train_similarity": ("Similarity to closest training molecule", "quantile", "Familiarity"),
+    "functional_groups": ("Functional groups", "groups", "Composition"),
+    "halogens": ("Halogen atoms", "count", "Composition"),
+    "logp": ("logP (lipophilicity)", "quantile", "Polarity"),
+    "polar_surface_area": ("Polar surface area (Å²)", "quantile", "Polarity"),
+    "hbond_donors": ("H-bond donors", "count", "Polarity"),
+    "aromatic_fraction": ("Aromatic proportion", "quantile", "Polarity"),
+    "molecular_weight": ("Molecular weight (g/mol)", "quantile", "Size"),
+    "heavy_atoms": ("Heavy atoms", "quantile", "Size"),
+    "rings": ("Rings", "count", "Size"),
+    "rotatable_bonds": ("Rotatable bonds", "count", "Size"),
 }
+FAMILIES = ["Familiarity", "Composition", "Polarity", "Size"]
+SHORT_NAMES = {"nearest_train_similarity": "Similarity to training", "functional_groups": "Functional groups",
+               "halogens": "Halogens", "logp": "logP", "polar_surface_area": "Polar surface area",
+               "hbond_donors": "H-bond donors", "aromatic_fraction": "Aromatic proportion",
+               "molecular_weight": "Molecular weight", "heavy_atoms": "Heavy atoms", "rings": "Rings",
+               "rotatable_bonds": "Rotatable bonds"}
 MEASUREMENT_NOISE = 0.6  # typical experimental uncertainty of aqueous solubility, log S units (0.5-0.7)
-SOLUBILITY_BANDS = [(-np.inf, -6), (-6, -4), (-4, -2), (-2, 0), (0, np.inf)]
 
 
 def data_folder() -> Path:
@@ -57,20 +64,6 @@ def load_bundle(folder: str) -> dict:
     return {"manifest": manifest, "molecules": molecules, "predictions": predictions, "runs": runs}
 
 
-def band_label(low: float, high: float) -> str:
-    if np.isinf(low):
-        return f"< {high:g}"
-    if np.isinf(high):
-        return f"> {low:g}"
-    return f"{low:g} to {high:g}"
-
-
-def solubility_bands(values: pd.Series) -> pd.Series:
-    edges = [low for low, _ in SOLUBILITY_BANDS] + [np.inf]
-    labels = [band_label(low, high) for low, high in SOLUBILITY_BANDS]
-    return pd.cut(values, edges, labels=labels, right=False)
-
-
 def characteristic_bins(values: pd.Series, kind: str) -> pd.Series:
     """Readable groups: quartiles for continuous values, small counts as-is with an open top group."""
     if kind == "count":
@@ -80,8 +73,9 @@ def characteristic_bins(values: pd.Series, kind: str) -> pd.Series:
         order = [str(v) for v in range(top)] + [f"{top}+" if values.max() > top else str(top)]
         return pd.Categorical(labels, categories=order, ordered=True)
     quartiles = pd.qcut(values, 4, duplicates="drop")
-    labels = [f"{iv.left:.2f} – {iv.right:.2f}" if values.max() <= 1
-              else f"{iv.left:.0f} – {iv.right:.0f}" for iv in quartiles.cat.categories]
+    decimals = 2 if values.max() <= 1 else (1 if values.max() <= 20 else 0)
+    edges = [values.min()] + [iv.right for iv in quartiles.cat.categories[:-1]] + [values.max()]
+    labels = [f"{low:.{decimals}f} – {high:.{decimals}f}" for low, high in zip(edges[:-1], edges[1:])]
     return quartiles.cat.rename_categories(labels)
 
 

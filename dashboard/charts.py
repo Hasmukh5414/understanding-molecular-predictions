@@ -23,7 +23,8 @@ BLUE = "#257de0"
 BLUE_LIGHT = "#9dc8f7"
 GREY = "#9c9c9c"
 INK = "#191919"
-TREND = "#f47230"  # categorical slot 2: the one non-data line (trend), distinct from blue points
+SELECTED = "#f47230"  # orange: only ever the selected molecule (and its functional groups)
+TREND = "#00b894"  # teal: trend lines. Blue/orange/teal pass the palette validator (all pairs, light + dark)
 ERROR_SCALE = [[0, "#cce3fd"], [0.5, "#338ced"], [1, "#0e3d7e"]]  # one-hue sequential ramp
 GRID = "rgba(128,128,128,0.15)"
 KEEP = dict(selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)))
@@ -56,8 +57,9 @@ def _reference_line(fig: go.Figure, value: float, text: str, axis: str = "x") ->
 
 
 def _ring(fig: go.Figure, x: float, y: float) -> None:
+    """The selected molecule: a solid orange dot on top of everything, white edge to separate it."""
     fig.add_trace(go.Scatter(x=[x], y=[y], mode="markers", hoverinfo="skip",
-                             marker=dict(size=18, color="rgba(0,0,0,0)", line=dict(color=TREND, width=3))))
+                             marker=dict(size=14, color=SELECTED, opacity=1, line=dict(color="white", width=2))))
 
 
 def _points(fig: go.Figure, frame: pd.DataFrame, x: pd.Series, y: pd.Series, group_keys: set | None,
@@ -243,7 +245,7 @@ def functional_groups(groups: pd.DataFrame, overall: float, active: str | None, 
     groups = groups.sort_values("rmse")
     labels = [f"{g}  <span style='color:{GREY}'>n={n}</span>" for g, n in zip(groups.group, groups.molecules)]
     colours = [BLUE if (active is None or g == active) else BLUE_LIGHT for g in groups.group]
-    outline = [TREND if g in marked else "rgba(0,0,0,0)" for g in groups.group]
+    outline = [SELECTED if g in marked else "rgba(0,0,0,0)" for g in groups.group]
     fig = go.Figure(go.Bar(
         y=labels, x=groups.rmse, orientation="h", marker=dict(color=colours, line=dict(color=outline, width=3)),
         customdata=groups.group, **KEEP, meta=groups.bias.round(2).tolist(),

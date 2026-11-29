@@ -259,7 +259,7 @@ with right:
     st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE), key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
                     width="stretch")
-    st.caption(f"Orange: mean error per log S unit. Grey band: typical measurement noise (±{MEASUREMENT_NOISE}).")
+    st.caption(f"Teal: mean error per log S unit. Grey band: typical measurement noise (±{MEASUREMENT_NOISE}).")
 st.caption("On any scatter plot: click a point to inspect the molecule. To select a group, pick the box or lasso "
            "tool in the chart's toolbar (top right) and drag; the selection then filters the whole page.")
 
@@ -321,7 +321,7 @@ def show_detail(column: str) -> None:
         figure = charts.numeric_detail(run, column, label, state.row_key, group_keys, overall)
         st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
                         selection_mode=("points", "box", "lasso"), width="stretch")
-        st.caption("Each dot is a molecule. Orange: RMSE per fifth of the molecules. "
+        st.caption("Each dot is a molecule. Teal: RMSE per fifth of the molecules. "
                    "Box-select a range to make it the group.")
     elif kind == "count":
         labels = pd.Series(characteristic_bins(run[column], kind), index=run.index)
@@ -329,7 +329,7 @@ def show_detail(column: str) -> None:
         figure = charts.count_detail(run, labels.astype(str), order, label, state.row_key, group_keys, overall)
         st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
                         selection_mode=("points", "box", "lasso"), width="stretch")
-        st.caption("Each dot is a molecule. Box: spread of errors per count. Orange: RMSE per count. "
+        st.caption("Each dot is a molecule. Box: spread of errors per count. Teal: RMSE per count. "
                    "Box-select points to make a group.")
     else:
         show_functional_groups()

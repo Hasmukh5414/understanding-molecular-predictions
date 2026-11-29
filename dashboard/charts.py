@@ -107,34 +107,44 @@ def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, 
     return _layout(fig, 300)
 
 
-def training_curves(history: pd.DataFrame, best: dict, clean_train: dict, emphasis: set[str]) -> go.Figure:
-    """Training (grey) and validation (blue) RMSE per epoch for each selected run; random solid, scaffold dashed.
-    Dots at the best epoch (the checkpoint that was kept): blue = its validation RMSE, grey = its training RMSE
-    measured afterwards without dropout (the grey line is measured during training, with dropout on).
-    Lines for partitions not chosen in the sidebar fade."""
-    fig = go.Figure()
-    for (split_type, seed), run in history.groupby(["split_type", "seed"]):
-        name = f"{split_type} {seed}"
-        for column, colour, partition in (("train_rmse", GREY, "train"), ("validation_rmse", BLUE, "validation")):
-            fig.add_trace(go.Scatter(
-                x=run.epoch, y=run[column], mode="lines", opacity=1 if partition in emphasis else 0.3,
-                line=dict(color=colour, width=1.6, dash=SPLIT_DASH[split_type]),
-                hovertemplate=f"{name} · {'training' if partition == 'train' else 'validation'}"
-                              "<br>epoch %{x} · RMSE %{y:.2f}<extra></extra>"))
-        epoch = best[(split_type, seed)]
-        value = float(run.loc[run.epoch == epoch, "validation_rmse"].iloc[0])
-        train_value = clean_train[(split_type, seed)]
-        fig.add_trace(go.Scatter(x=[epoch], y=[train_value], mode="markers", opacity=1 if "train" in emphasis else 0.3,
-                                 marker=dict(size=8, color=GREY, line=dict(color="white", width=1.5)),
-                                 hovertemplate=f"{name}: training RMSE of the kept checkpoint {train_value:.2f}"
-                                               "<extra>without dropout</extra>"))
-        fig.add_trace(go.Scatter(x=[epoch], y=[value], mode="markers", opacity=1 if "validation" in emphasis else 0.3,
-                                 marker=dict(size=8, color=BLUE, line=dict(color="white", width=1.5)),
-                                 hovertemplate=f"{name}: best epoch {epoch} · validation RMSE {value:.2f}"
-                                               "<extra>checkpoint kept</extra>"))
+def training_curves(history: pd.DataFrame, best: dict, split_types: list[str]) -> go.Figure:
+    """One panel per split type: mean training and validation RMSE per epoch over the selected seeds, with a
+    light band from the lowest to the highest seed. Runs stop at different epochs; each point averages the runs
+    still training at that epoch. Dots: each run's best epoch (the checkpoint that was kept)."""
+    fig = make_subplots(rows=1, cols=len(split_types), shared_yaxes=True, horizontal_spacing=0.05,
+                        subplot_titles=[SPLIT_TITLES[s] for s in split_types])
+    lines = (("validation_rmse", BLUE, "rgba(37,125,224,0.15)", "Validation error"),
+             ("train_rmse", GREY, "rgba(156,156,156,0.2)", "Training error (measured during training)"))
+    for col, split_type in enumerate(split_types, 1):
+        part = history[history.split_type == split_type]
+        per_epoch = part.groupby("epoch")
+        seeds = part.seed.nunique()
+        for column, colour, band, name in lines:
+            stats = per_epoch[column].agg(["mean", "min", "max"])
+            if seeds > 1:
+                fig.add_trace(go.Scatter(x=list(stats.index) + list(stats.index[::-1]),
+                                         y=list(stats["max"]) + list(stats["min"][::-1]), fill="toself",
+                                         fillcolor=band, line=dict(width=0), hoverinfo="skip", showlegend=False),
+                              row=1, col=col)
+            fig.add_trace(go.Scatter(x=stats.index, y=stats["mean"], mode="lines", line=dict(color=colour, width=2),
+                                     name=name, legendgroup=name, showlegend=col == 1,
+                                     hovertemplate=f"{name}<br>epoch %{{x}} · RMSE %{{y:.2f}}<extra></extra>"),
+                          row=1, col=col)
+        kept = [(seed, best[(split_type, seed)]) for seed in sorted(part.seed.unique())]
+        values = [float(part[(part.seed == seed) & (part.epoch == epoch)].validation_rmse.iloc[0]) for seed, epoch in kept]
+        fig.add_trace(go.Scatter(x=[e for _, e in kept], y=values, mode="markers", name="Kept checkpoint (best epoch)",
+                                 legendgroup="kept", showlegend=col == 1,
+                                 marker=dict(size=9, color=BLUE, line=dict(color="white", width=1.5)),
+                                 customdata=[seed for seed, _ in kept],
+                                 hovertemplate="seed %{customdata}: best epoch %{x} · validation RMSE %{y:.2f}"
+                                               "<extra></extra>"), row=1, col=col)
     fig.update_xaxes(title_text="Epoch", showgrid=False)
-    fig.update_yaxes(title_text="RMSE (log S)", range=[0, 1.5], showgrid=True, gridcolor=GRID)
-    return _layout(fig, 300)
+    fig.update_yaxes(range=[0, 1.5], showgrid=True, gridcolor=GRID)
+    fig.update_yaxes(title_text="RMSE (log S)", col=1)
+    _layout(fig, 340)
+    fig.update_layout(showlegend=True, legend=dict(orientation="h", yanchor="bottom", y=1.12, x=0),
+                      margin=dict(t=70))
+    return fig
 
 
 def parity(points: pd.DataFrame, selected_key: str | None, group_keys: set | None) -> go.Figure:

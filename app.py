@@ -218,20 +218,16 @@ if bundle["history"] is not None:
     validated = select_runs(runs[(runs.model == model) & (runs.partition == "validation")])
     best_epochs = {(r.split_type, r.seed): int(r.best_epoch) for r in validated.itertuples()}
     trained = select_runs(runs[(runs.model == model) & (runs.partition == "train")])
-    clean_train = {(r.split_type, r.seed): float(r.rmse) for r in trained.itertuples()}
     st.markdown(f"**How did {MODEL_LABELS[model]} train?** Kept checkpoint: training RMSE "
                 f"{trained.rmse.mean():.2f}, validation RMSE {validated.rmse.mean():.2f}"
                 f"{' (mean over runs)' if len(trained) > 1 else ''}; best epoch "
                 + (f"{model_runs.best_epoch.min()}–{model_runs.best_epoch.max()}" if len(model_runs) > 1
                    else f"{first.best_epoch}"))
-    emphasis = {"train", "validation"} if partition == "all" else {partition}
-    st.plotly_chart(charts.training_curves(curves, best_epochs, clean_train, emphasis), key=chart_key("curves"), width="stretch")
-    st.caption("Blue: validation error · grey: training error · dots: the kept checkpoint (best validation epoch; "
-               f"training ran {TRAINING_PATIENCE} more epochs without improving, then stopped)."
-               + (" Solid: random split, dashed: scaffold split." if both_splits else "")
-               + " The grey line is measured during training with dropout on; the grey dot is the checkpoint's "
-                 "real training error. Gap between the dots = how much the model memorised. "
-                 "The partition not chosen in the sidebar is faded.")
+    st.plotly_chart(charts.training_curves(curves, best_epochs, split_types), key=chart_key("curves"), width="stretch")
+    st.caption("Lines: mean over the selected seeds still training at that epoch; band: lowest to highest seed. "
+               "Each run kept its best epoch "
+               f"and stopped {TRAINING_PATIENCE} epochs later without improving. The training line is measured "
+               "during training with dropout on, so it reads higher than the kept checkpoint's training RMSE above.")
 
 # ---------- ② headline numbers ----------
 

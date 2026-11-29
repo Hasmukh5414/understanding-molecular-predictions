@@ -86,10 +86,23 @@ def summarize(runs: pd.DataFrame, partitions: tuple) -> pd.DataFrame:
 def collect(experiment: str, with_test: bool = False) -> pd.DataFrame:
     partitions = PARTITIONS if with_test else PARTITIONS[:2]
     runs = pd.DataFrame(run_rows(experiment, with_test) + baseline_rows(partitions))
+    summary = summarize(runs, partitions)
+    frozen_plan = RUNS_DIR / experiment / "plan.json"
+    if frozen_plan.is_file():
+        plan = json.loads(frozen_plan.read_text())
+        if plan.get("selection_metric") == "mean_validation_rmse":
+            if len(summary.loc[summary["config_id"] != "-"]) != len(plan["runs"]):
+                raise ValueError(f"Experiment {experiment!r} is missing planned configurations.")
+            columns = [f"{split}_validation_rmse_mean" for split in SPLIT_TYPES]
+            if summary[columns].isna().any().any():
+                raise ValueError(f"Experiment {experiment!r} is missing validation scores.")
+            summary.insert(3, "mean_validation_rmse", summary[columns].mean(axis=1))
+            summary = summary.sort_values(
+                ["mean_validation_rmse", "model", "config_id"]
+            ).reset_index(drop=True)
     output = RESULTS_DIR / experiment
     output.mkdir(parents=True, exist_ok=True)
     runs.to_csv(output / "runs.csv", index=False)
-    summary = summarize(runs, partitions)
     summary.to_csv(output / "summary.csv", index=False)
     return summary
 

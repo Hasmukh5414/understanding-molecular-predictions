@@ -60,6 +60,7 @@ class DashboardTest(unittest.TestCase):
             molecules = {r.label: r for r in app.radio}["Molecules"]
             self.assertIn("Test", molecules.options)
             self.assertEqual(molecules.value, "test")  # test becomes the default once it is shown
+            self.assertEqual(app.selectbox[0].value, "attentivefp")  # but the starting model is chosen on validation
             {r.label: r for r in app.radio}["Split type"].set_value("scaffold").run()
             self.assertEqual([e.value for e in app.exception], [])
         finally:

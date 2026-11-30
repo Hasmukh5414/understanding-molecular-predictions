@@ -144,7 +144,8 @@ with st.sidebar:
                             format_func=lambda s: "All" if s == "all" else s.capitalize(),
                             help="Scaffold: validation and test molecules have ring cores never seen in training.")
     if "model" not in state:
-        judged = runs[runs.partition == default_partition]
+        # The starting model is always the best on validation, never on test (selection stays on validation).
+        judged = runs[runs.partition == "validation"]
         state.model = state.model_select = judged.groupby("model").rmse.mean().idxmin()
     st.selectbox("Model", models, key="model_select", format_func=MODEL_LABELS.get, on_change=on_model_select)
     with st.expander("Run details"):

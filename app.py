@@ -140,7 +140,7 @@ with st.sidebar:
                          format_func=labels_for.get,
                          help="Judge the model on molecules it did not train on (test or validation). "
                               "'All' also includes training molecules, which the model has already seen.")
-    split_choice = st.radio("Split type", ["all", "random", "scaffold"], horizontal=True,
+    split_choice = st.radio("Split type", ["all", "random", "scaffold"], horizontal=True, key="split_choice",
                             format_func=lambda s: "All" if s == "all" else s.capitalize(),
                             help="Scaffold: validation and test molecules have ring cores never seen in training.")
     if "model" not in state:
@@ -191,10 +191,11 @@ if state.group:
 if selected_row is not None:
     status += f" · molecule **{selected_row.compound_id.strip()}**"
 st.markdown(status)
+story = st.container()  # finding cards, filled at the end once every number is known
 
 # ---------- model comparison ----------
 
-st.subheader("Model comparison")
+st.subheader("Model comparison", anchor="comparison")
 metric = st.radio("Metric", ["RMSE", "MAE"], horizontal=True, label_visibility="collapsed",
                   help="RMSE weighs large errors more; MAE is the average absolute error. Both in log S.")
 comparison_partition = partition if partition != "all" else default_partition
@@ -371,7 +372,7 @@ elif bundle["history"] is not None:
 
 esol_rmse = rmse(focus.esol_prediction - focus.measured_log_s)
 model_rmse = rmse(focus.error)
-st.subheader(f"Overall accuracy of {MODEL_LABELS[model]}{' for this group' if state.group else ''}")
+st.subheader(f"Overall accuracy of {MODEL_LABELS[model]}{' for this group' if state.group else ''}", anchor="accuracy")
 cols = st.columns([1, 1, 1, 1.4])
 cols[0].metric("RMSE (log S)", f"{model_rmse:.2f}", f"{model_rmse - esol_rmse:+.2f} vs ESOL equation",
                delta_color="inverse")
@@ -414,8 +415,8 @@ def four_property_summary(frame: pd.DataFrame) -> dict:
 
 left, right = st.columns(2)
 with left:
-    st.subheader("Predicted vs measured solubility")
-    view = st.radio("View", ["Predicted vs measured", "GNN vs ESOL equation error"], horizontal=True,
+    st.subheader("Predicted vs measured solubility", anchor="points")
+    view = st.radio("View", ["Predicted vs measured", "GNN vs ESOL equation error"], horizontal=True, key="view",
                     label_visibility="collapsed")
     if view == "Predicted vs measured":
         figure = charts.parity(run, state.row_key, group_keys)
@@ -451,7 +452,7 @@ with left:
                     f"and bonds, yet logP, molecular weight, aromatic proportion and rotatable bonds explain "
                     f"{four['explained']:.0%} of its predictions here. {rest}")
 with right:
-    st.subheader("Error across the solubility range")
+    st.subheader("Error across the solubility range", anchor="range")
 
     def describe(interval, mean):
         return f"log S {interval.left:g} to {interval.right:g} predicted {'too soluble' if mean > 0 else 'too insoluble'} ({mean:+.2f})"
@@ -463,7 +464,11 @@ with right:
     st.markdown(f"{'Few examples at the ends: only ' if sparse else ''}{n_low} of {len(molecules)} molecules in the "
                 f"whole dataset have log S ≤ {by_bin.index[0].right:g}, and {n_high} have log S > "
                 f"{by_bin.index[-1].left:g}.")
-    st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
+    notes = [(float(run.measured_log_s[pd.cut(run.measured_log_s, edges) == iv].median()), float(b["mean"]),
+              f"{b['mean']:+.2f} {'too soluble' if b['mean'] > 0 else 'too insoluble'}")
+             for iv, b in ((by_bin.index[0], low_end), (by_bin.index[-1], high_end)) if abs(b["mean"]) >= 0.3]
+    st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits,
+                                     notes=notes),
                     key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
                     width="stretch")
@@ -551,7 +556,7 @@ top_groups = next(p["groups"] for p in panels if p["key"] == top.key)
 direction = ("rises" if top.high_group == top_groups.group.iloc[-1] and top.low_group == top_groups.group.iloc[0]
              else "falls" if top.high_group == top_groups.group.iloc[0] and top.low_group == top_groups.group.iloc[-1]
              else "changes")
-st.subheader("Error by molecular characteristics")
+st.subheader("Error by molecular characteristics", anchor="characteristics")
 st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
             f"{top.high:.2f} ({top.high_group})**")
 familiar = next((p for p in panels if p["key"] == "nearest_train_similarity"), None)
@@ -622,7 +627,7 @@ LARGE = 1.0  # log S: well beyond the measurement noise
 failing = (errors_by_model.abs() > LARGE).sum(axis=1)
 n_models = errors_by_model.shape[1]
 if len(errors_by_model) and failing.any():
-    st.subheader("Hard for every model, or one model's mistake?")
+    st.subheader("Hard for every model, or one model's mistake?", anchor="hard")
     most = int((failing >= n_models - 1).sum())
     single = int((failing == 1).sum())
     st.markdown(f"**{most} predictions are off by more than {LARGE:g} log S in at least {n_models - 1} of "
@@ -640,9 +645,47 @@ if len(errors_by_model) and failing.any():
                "Red: predicted too soluble; blue: too insoluble. Blue frame: the model under investigation; "
                "orange frame: the selected molecule. Click a cell to inspect the molecule.")
 
+# ---------- look-alike molecules ----------
+
+TWIN_SIMILARITY = 0.6  # Tanimoto: the closest training molecule counts as a look-alike from here on
+JUMP = 1.0  # log S: a solubility difference between look-alikes that counts as a cliff
+twin_measured = molecules.set_index("record_id").measured_log_s
+twins = run[run.nearest_train_similarity >= TWIN_SIMILARITY].copy()
+twins["twin_measured"] = twin_measured.reindex(twins.nearest_train_record_id).to_numpy()
+twins["measured_jump"] = twins.measured_log_s - twins.twin_measured
+twins["predicted_jump"] = twins.predicted_log_s - twins.twin_measured
+cliffs = twins[twins.measured_jump.abs() >= JUMP]
+cliff_stats = None
+if len(cliffs) >= 5:
+    right_way = float((np.sign(cliffs.predicted_jump) == np.sign(cliffs.measured_jump)).mean())
+    half_way = float((cliffs.predicted_jump / cliffs.measured_jump >= 0.5).mean())
+    identical = cliffs[cliffs.nearest_train_similarity >= 0.999]
+    cliff_stats = {"n": len(cliffs), "right_way": right_way, "half_way": half_way, "identical": identical}
+    st.subheader("Look-alike molecules: does the model see the difference?", anchor="twins")
+    lead = ("The model notices when look-alikes differ" if right_way >= 0.8 else
+            "The model often misses differences between look-alikes" if right_way < 0.6 else
+            "The model notices some differences between look-alikes")
+    text = (f"**{lead}:** {len(cliffs)} {'predictions have' if pooled else 'molecules have'} a training look-alike "
+            f"(similarity ≥ {TWIN_SIMILARITY:g}) whose solubility differs by ≥ {JUMP:g} log S. The model moves in the "
+            f"right direction for {right_way:.0%} and covers at least half the jump for {half_way:.0%}.")
+    if len(identical):
+        example = identical.loc[identical.measured_jump.abs().idxmax()]
+        twin_name = molecules.set_index("record_id").compound_id[example.nearest_train_record_id].strip()
+        text += (f" {len(identical)} look identical to the fingerprint (similarity 1.00), e.g. "
+                 f"{example.compound_id.strip()} vs {twin_name}: measured {example.measured_log_s:.2f} vs "
+                 f"{example.twin_measured:.2f}, predicted {example.predicted_log_s:.2f}.")
+    st.markdown(text)
+    st.plotly_chart(charts.lookalikes(twins, JUMP, state.row_key, group_keys), key=chart_key("twins"),
+                    on_select=lambda: on_scatter("twins"), selection_mode=("points", "box", "lasso"), width="stretch")
+    st.caption(f"Each dot: a molecule and its closest training molecule (similarity ≥ {TWIN_SIMILARITY:g}). "
+               "x: how much more soluble it really is than its look-alike; y: how much more the model predicts. "
+               "On the dashed diagonal the model reproduces the difference; in the shaded corners it gets the "
+               f"direction wrong. Faded: pairs that differ by less than {JUMP:g} log S. Click a dot; the molecule "
+               "panel below shows both structures.")
+
 # ---------- molecules ----------
 
-st.subheader("Individual molecules")
+st.subheader("Individual molecules", anchor="molecules")
 table_col, mol_col = st.columns([1.9, 1])
 with table_col:
     columns = ["row_key", "compound_id", "measured_log_s", "predicted_log_s", "error", "nearest_train_similarity"]
@@ -686,5 +729,86 @@ with mol_col:
                         + " · ".join(f"{o.run_label} {o.error:+.2f}" for o in others.itertuples()))
         neighbour = molecules[molecules.record_id == r.nearest_train_record_id].iloc[0]
         with st.expander(f"Closest training molecule: {neighbour.compound_id.strip()} "
-                         f"(similarity {r.nearest_train_similarity:.2f}, measured {neighbour.measured_log_s:.2f})"):
+                         f"(similarity {r.nearest_train_similarity:.2f}, measured {neighbour.measured_log_s:.2f})",
+                         expanded=True):
             st.image(structure_svg(neighbour.smiles, 300, 200), width="content")
+
+# ---------- finding cards (drawn at the top, computed last) ----------
+# A guided start ("martini glass"): each card states one finding for the current selection and, when clicked,
+# sets the page up to show its evidence (split type, group, characteristic or molecule) and scrolls there.
+
+
+def apply_finding(card: str, changes: dict, anchor: str) -> None:
+    if state.get("story_active") == card:  # second click: back to the overall picture
+        state.story_active = None
+        state.group, state.row_key, state.split_choice, state.view = None, None, "all", "Predicted vs measured"
+        return
+    state.story_active = card
+    for key, value in changes.items():
+        state[key] = value
+    state.scroll_to = anchor
+
+
+cards = []
+cards.append({"id": "esol", "topic": "Against the published equation",
+              "value": f"{model_rmse:.2f} vs {esol_rmse:.2f}",
+              "text": (f"{MODEL_LABELS[model]} {'beats' if model_rmse < esol_rmse else 'does not beat'} the ESOL "
+                       "equation (RMSE)"),
+              "changes": {"view": "GNN vs ESOL equation error"}, "anchor": "points"})
+both = predictions[(predictions.model == model) & predictions.seed.isin(seeds)]
+both = both[both.partition == (partition if partition != "all" else default_partition)]
+by_split = both.groupby("split_type").error.apply(rmse)
+if {"random", "scaffold"} <= set(by_split.index):
+    harder = by_split.scaffold > by_split.random + 0.02
+    cards.append({"id": "scaffold", "topic": "Unseen ring cores",
+                  "value": f"{by_split.random:.2f} → {by_split.scaffold:.2f}",
+                  "text": "harder on the scaffold split" if harder else "about as hard as random molecules",
+                  "changes": {"split_choice": "scaffold"}, "anchor": "comparison"})
+high_keys = run.row_key[pd.Series(characteristic_bins(run[top.key], CHARACTERISTICS[top.key][1]),
+                                  index=run.index).astype(str) == str(top.high_group)].tolist()
+cards.append({"id": "characteristic", "topic": "Hardest characteristic",
+              "value": f"{top.low:.2f} → {top.high:.2f}",
+              "text": f"RMSE {direction} with {top['name'].lower()}",
+              "changes": {"characteristic": top.key,
+                          "group": {"kind": "selection", "keys": high_keys,
+                                    "label": f"{top['name'].lower()} {top.high_group}"}},
+              "anchor": "characteristics"})
+if abs(low_end["mean"]) >= 0.3 or abs(high_end["mean"]) >= 0.3:
+    ends = run.row_key[(run.measured_log_s <= by_bin.index[0].right) | (run.measured_log_s > by_bin.index[-1].left)]
+    cards.append({"id": "extremes", "topic": "Solubility extremes",
+                  "value": f"{low_end['mean']:+.2f} / {high_end['mean']:+.2f}",
+                  "text": "pulled toward the middle" if pulled else "biased at the ends",
+                  "changes": {"group": {"kind": "selection", "keys": ends.tolist(), "label": "solubility extremes"}},
+                  "anchor": "range"})
+if len(errors_by_model) and failing.any():
+    hardest = ranked.index[0]
+    cards.append({"id": "hard", "topic": "Hard for every model",
+                  "value": f"{most}", "text": f"predictions off by > {LARGE:g} in ≥ {n_models - 1} of {n_models} models",
+                  "changes": {"row_key": hardest}, "anchor": "hard"})
+if cliff_stats is not None:
+    cards.append({"id": "twins", "topic": "Look-alike molecules",
+                  "value": f"{cliff_stats['right_way']:.0%}",
+                  "text": "of solubility cliffs predicted in the right direction",
+                  "changes": {"group": {"kind": "selection", "keys": cliffs.row_key.tolist(),
+                                        "label": "solubility cliffs"}},
+                  "anchor": "twins"})
+
+with story:
+    st.caption("Key findings for this selection. Click one to see its evidence; click again to go back.")
+    for column, card in zip(st.columns(len(cards)), cards):
+        with column.container(border=True):
+            st.caption(card["topic"])
+            st.markdown(f"<div style='font-size:1.55rem;font-weight:700;line-height:1.2'>{card['value']}</div>",
+                        unsafe_allow_html=True)
+            st.markdown(f"<div style='font-size:0.9rem;min-height:2.6em'>{card['text']}</div>",
+                        unsafe_allow_html=True)
+            active = state.get("story_active") == card["id"]
+            st.button("✓ Showing · back" if active else "Show me →", key=f"card_{card['id']}",
+                      type="primary" if active else "secondary", width="stretch",
+                      on_click=apply_finding, args=(card["id"], card["changes"], card["anchor"]))
+
+if anchor := state.pop("scroll_to", None):
+    # anchor is one of our fixed heading ids, never user input. st.html is not iframed, so `document` is the page.
+    st.html(f"<script>setTimeout(() => {{ const el = document.getElementById('{anchor}');"
+            "if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 300);</script>",
+            unsafe_allow_javascript=True)

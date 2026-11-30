@@ -1,5 +1,6 @@
 """The dashboard starts without errors on the exported results and reacts to the main selections."""
 
+import os
 import unittest
 from pathlib import Path
 
@@ -44,6 +45,25 @@ class DashboardTest(unittest.TestCase):
         next(b for b in app.button if b.label.startswith("Largest error")).click().run()
         self.assertEqual([e.value for e in app.exception], [])
         self.assertNotIn("What the GNN learned vs the ESOL equation", [h.value for h in app.subheader])
+
+    def test_test_scores_hidden_by_default(self):
+        os.environ.pop("ESOL_SHOW_TEST", None)
+        app = self.run_app()
+        options = {r.label: r for r in app.radio}["Molecules"].options
+        self.assertNotIn("Test", options)
+        self.assertEqual({r.label: r for r in app.radio}["Molecules"].value, "validation")
+
+    def test_test_scores_behind_switch(self):
+        os.environ["ESOL_SHOW_TEST"] = "1"
+        try:
+            app = self.run_app()
+            molecules = {r.label: r for r in app.radio}["Molecules"]
+            self.assertIn("Test", molecules.options)
+            self.assertEqual(molecules.value, "test")  # test becomes the default once it is shown
+            {r.label: r for r in app.radio}["Split type"].set_value("scaffold").run()
+            self.assertEqual([e.value for e in app.exception], [])
+        finally:
+            os.environ.pop("ESOL_SHOW_TEST", None)
 
 
 if __name__ == "__main__":

@@ -52,14 +52,25 @@ def data_folder() -> Path:
     raise FileNotFoundError("No dashboard data found. Run `python -m esol.export <experiment>`.")
 
 
+def show_test() -> bool:
+    """Test scores stay hidden unless ESOL_SHOW_TEST=1: the course selects the shared model on validation data,
+    so test is only shown on purpose (e.g. locally, after that choice)."""
+    return os.environ.get("ESOL_SHOW_TEST") == "1"
+
+
 @st.cache_data(show_spinner=False)
-def load_bundle(folder: str) -> dict:
+def load_bundle(folder: str, with_test: bool = False) -> dict:
+    """with_test=False drops every test row at load time, so no view (not even 'All molecules') can show it."""
     folder = Path(folder)
     manifest = json.loads((folder / "manifest.json").read_text())
     molecules = pd.read_csv(folder / "molecules.csv")
     predictions = pd.read_csv(folder / "predictions.csv")
-    predictions["abs_error"] = predictions["error"].abs()
     runs = pd.read_csv(folder / "runs.csv")
+    if not with_test:
+        manifest["partitions"] = [p for p in manifest["partitions"] if p != "test"]
+        predictions = predictions[predictions.partition != "test"].reset_index(drop=True)
+        runs = runs[runs.partition != "test"].reset_index(drop=True)
+    predictions["abs_error"] = predictions["error"].abs()
     history = pd.read_csv(folder / "history.csv") if (folder / "history.csv").exists() else None
     # Every run of every setting tried in the experiment (results/<experiment>/runs.csv, next to the bundle),
     # if present: one row per model, setting, split type and seed, with validation scores.

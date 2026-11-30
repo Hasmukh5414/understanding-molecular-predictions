@@ -4,7 +4,8 @@
   "selection": "lowest mean validation RMSE over 3 random + 3 scaffold runs",
   "partitions": [
     "train",
-    "validation"
+    "validation",
+    "test"
   ],
   "models": {
     "attentivefp": {

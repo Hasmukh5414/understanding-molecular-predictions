@@ -1,0 +1,4 @@
+# Training and tests (Python 3.12). Includes the dashboard requirements.
+-r requirements.txt
+torch==2.15.0
+torch-geometric==2.8.1

@@ -35,7 +35,7 @@ models = list(bundle["manifest"]["models"])
 FG_COLUMNS = [c for c in molecules.columns if c.startswith("fg_") and molecules[c].any()]
 state = st.session_state
 
-TRAINING_PATIENCE = 40  # early-stopping patience used in esol-gnn (esol/train.py)
+TRAINING_PATIENCE = 40  # early-stopping patience used in training (esol/train.py)
 PARAM_LABELS = {"hidden": "hidden size", "num_layers": "layers", "dropout": "dropout", "lr": "learning rate",
                 "batch_size": "batch size", "weight_decay": "weight decay", "pooling": "pooling",
                 "heads": "attention heads", "num_timesteps": "readout steps"}

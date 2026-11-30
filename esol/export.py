@@ -3,7 +3,7 @@
 For each model, the setting with the lowest mean validation RMSE over all six
 runs (3 random + 3 scaffold) is exported. Choosing on validation keeps test untouched.
 
-results/<experiment>/dashboard/
+results/<experiment>/dashboard-data/
   molecules.csv    one row per molecule: identity, measured log S, ESOL equation, characteristics,
                    functional groups (fg_<name> true/false)
   runs.csv         one row per (model, split type, seed, partition): RMSE, MAE, settings,
@@ -134,7 +134,7 @@ def export(experiment: str) -> dict:
                          "best_epoch": trained["best_epoch"], "epochs_run": trained["epochs_run"],
                          "parameter_count": parameters, "params": params[model]})
 
-    output = RESULTS_DIR / experiment / "dashboard"
+    output = RESULTS_DIR / experiment / "dashboard-data"
     output.mkdir(parents=True, exist_ok=True)
     molecule_table().to_csv(output / "molecules.csv", index=False)
     pd.DataFrame(runs).to_csv(output / "runs.csv", index=False)

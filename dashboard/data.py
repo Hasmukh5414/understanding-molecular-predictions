@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-FOLDER = Path(__file__).resolve().parents[1]
-TRAINING_RESULTS = FOLDER.parent / "esol-gnn" / "results"
+ROOT = Path(__file__).resolve().parents[1]  # repository root
+RESULTS = ROOT / "results"
 
 MODEL_LABELS = {"gcn": "GCN", "graphsage": "GraphSAGE", "gat": "GAT", "gatv2": "GATv2",
                 "gine": "GINE", "attentivefp": "AttentiveFP", "dmpnn": "D-MPNN"}
@@ -46,10 +46,10 @@ def data_folder() -> Path:
     if os.environ.get("ESOL_DASHBOARD_DATA"):
         return Path(os.environ["ESOL_DASHBOARD_DATA"])
     for experiment in ("final", "tuning", "baseline"):
-        folder = TRAINING_RESULTS / experiment / "dashboard"
+        folder = RESULTS / experiment / "dashboard-data"
         if (folder / "manifest.json").exists():
             return folder
-    raise FileNotFoundError("No dashboard bundle found. Run `python -m esol.export <experiment>` in esol-gnn.")
+    raise FileNotFoundError("No dashboard data found. Run `python -m esol.export <experiment>`.")
 
 
 @st.cache_data(show_spinner=False)

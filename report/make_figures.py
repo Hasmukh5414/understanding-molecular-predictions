@@ -160,6 +160,32 @@ def main() -> None:
     chosen["abs_error"] = chosen.error.abs()
     chosen["esol_error"] = chosen.record_id.map(molecules.esol_prediction) - chosen.measured_log_s
     chosen["trained_error"] = chosen.record_id.map(trained_error)
+    model_in_band = chosen.abs_error <= 0.5
+    equation_in_band = chosen.esol_error.abs() <= 0.5
+    agreement = pd.DataFrame({
+        "Both": model_in_band & equation_in_band,
+        "AttentiveFP only": model_in_band & ~equation_in_band,
+        "ESOL equation only": ~model_in_band & equation_in_band,
+        "Neither": ~model_in_band & ~equation_in_band,
+    })
+    shares = agreement.groupby(chosen.split_type).mean().loc[["random", "scaffold"]] * 100
+    fig, ax = plt.subplots(figsize=(6.9, 1.32))
+    left = np.zeros(len(shares))
+    for (label, values), color, ink in zip(shares.items(),
+                                           ("#377982", BLUE, "#c8884b", "#dce0e4"),
+                                           ("white", "white", INK, INK)):
+        ax.barh(["Random", "Scaffold"], values, left=left, height=0.55, color=color, label=label)
+        for y, (start, share) in enumerate(zip(left, values)):
+            ax.text(start + share / 2, y, f"{share:.0f}%", ha="center", va="center", color=ink)
+        left += values.to_numpy()
+    ax.set(xlim=(0, 100), xticks=[], ylim=(1.55, -0.55))
+    ax.tick_params(axis="y", length=0)
+    ax.spines[["left", "bottom"]].set_visible(False)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=4, frameon=False)
+    fig.tight_layout(pad=0.5)
+    fig.savefig(OUT_FIG / "equation_agreement.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
+
     wide = validation.pivot_table(index=["split_type", "seed", "record_id"], columns="model", values="error")
     chosen = chosen.merge((wide.abs() > 1).sum(axis=1).rename("models_off").reset_index(),
                           on=["split_type", "seed", "record_id"])
@@ -168,6 +194,23 @@ def main() -> None:
         chosen[column] = chosen.record_id.map(data[column])
     duplicate = data.groupby("canonical_smiles").measured_log_s.agg(["min", "max", "count"])
     duplicate = duplicate[duplicate["count"] > 1]
+
+    fig, axes = plt.subplots(1, 2, figsize=(6.9, 1.85), sharex=True, sharey=True)
+    edges = np.arange(np.floor(chosen.measured_log_s.min()), np.ceil(chosen.measured_log_s.max()) + 1)
+    for ax, split in zip(axes, ("random", "scaffold")):
+        part = chosen[chosen.split_type == split]
+        groups = part.groupby(pd.cut(part.measured_log_s, edges), observed=True).error.agg(["mean", "size"])
+        shown = groups[groups["size"] >= 10]
+        ax.axhspan(-0.6, 0.6, color="#eceef0", zorder=0)
+        ax.axhline(0, color="#666666", lw=0.7)
+        ax.scatter(part.measured_log_s, part.error, s=8, alpha=0.34, color=BLUE, linewidths=0)
+        ax.plot([interval.mid for interval in shown.index], shown["mean"], color="#207378", lw=1.3,
+                marker="o", ms=2.5)
+        ax.set(title=f"{split.capitalize()} validation", xlabel="Measured log S")
+    axes[0].set_ylabel("Predicted − measured log S")
+    fig.tight_layout(pad=0.5, w_pad=1.4)
+    fig.savefig(OUT_FIG / "validation_residuals.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
 
     # Fixed groups (quartiles over both split types), so that random and scaffold rows are comparable.
     heavy_bins = pd.qcut(chosen.heavy_atoms, 4)
@@ -250,6 +293,9 @@ def main() -> None:
         numbers.update({
             f"Pred{tag}": str(len(part)), f"Unique{tag}": str(part.record_id.nunique()),
             f"Within{tag}": f"{(part.abs_error <= 0.5).mean() * 100:.0f}",
+            f"ModelOnly{tag}": f"{shares.loc[split, 'AttentiveFP only']:.0f}",
+            f"EquationOnly{tag}": f"{shares.loc[split, 'ESOL equation only']:.0f}",
+            f"Neither{tag}": f"{shares.loc[split, 'Neither']:.0f}",
             f"OverOne{tag}": str(len(big)),
             f"BetterEsol{tag}": f"{(part.abs_error < part.esol_error.abs()).mean() * 100:.0f}",
             f"Sim{tag}": f"{part.nearest_train_similarity.mean():.2f}",
@@ -258,6 +304,8 @@ def main() -> None:
             f"Fitted{tag}": str(int((big.trained_error.abs() < 0.5).sum())),
             f"Corr{tag}": f"{part_wide.corr().values[np.triu_indices(len(LABELS), 1)].mean():.2f}",
             f"AllFail{tag}": str(int((part_wide.abs() > 1).all(axis=1).sum())),
+            f"MostFail{tag}": str(int(((part_wide.abs() > 1).sum(axis=1) >= 6).sum())),
+            f"OneFails{tag}": str(int(((part_wide.abs() > 1).sum(axis=1) == 1).sum())),
         })
     for split in ("random", "scaffold"):
         for name in LABELS:
@@ -270,10 +318,10 @@ def main() -> None:
         + "".join(f"\\newcommand{{\\num{key}}}{{{value}}}\n" for key, value in macros.items()))
 
     # ---------- molecule examples, chosen separately within each split type ----------
-    examples = {"random": [("4-methoxypteridine", 0), ("Napthacene", 1), ("Coumatetralyl", 0)],
-                "scaffold": [("4-methoxypteridine", 2), ("Benzo(j)fluoranthene", 0), ("norbormide", 1)]}
-    display = {"Napthacene": "Naphthacene", "prednisolone acetate": "Prednisolone acetate",
-               "vamidothion": "Vamidothion", "norbormide": "Norbormide"}
+    examples = {"random": [("4-methoxypteridine", 0), ("Napthacene", 1), ("Coumatetralyl", 0), ("phthalamide", 1)],
+                "scaffold": [("4-methoxypteridine", 2), ("Benzo(j)fluoranthene", 0), ("norbormide", 1),
+                             ("phthalamide", 1)]}
+    display = {"Napthacene": "Naphthacene", "norbormide": "Norbormide", "phthalamide": "Phthalamide"}
     lines, panels = [], []
     for split, items in examples.items():
         lines.append(f"\\multicolumn{{9}}{{l}}{{\\textit{{{split.capitalize()} split}}}} \\\\")
@@ -287,13 +335,13 @@ def main() -> None:
                 f"{row.trained_error:+.2f}", f"{row.esol_error:+.2f}", f"{int(row.models_off)}/7",
                 f"{display.get(names[neighbour], names[neighbour])} ({row.nearest_train_similarity:.2f}; "
                 f"{molecules.loc[neighbour, 'measured_log_s']:.2f})"]) + " \\\\")
-            panels.append((split, seed, label, row,
-                           Draw.MolToImage(Chem.MolFromSmiles(molecules.loc[rid, "smiles"]), size=(420, 330))))
+            panels.append((label, row, Draw.MolToImage(Chem.MolFromSmiles(molecules.loc[rid, "smiles"]),
+                                                       size=(420, 330))))
         if split == "random":
             lines.append("\\addlinespace[3pt]")
     (OUT_TEX / "table_examples.tex").write_text("\n".join(lines) + "\n")
-    fig, axes = plt.subplots(2, 3, figsize=(6.9, 3.05))
-    for ax, (split, seed, label, row, image) in zip(axes.flat, panels):
+    fig, axes = plt.subplots(2, 4, figsize=(6.9, 2.75))
+    for ax, (label, row, image) in zip(axes.flat, panels):
         ax.imshow(image)
         ax.set_axis_off()
         ax.set_title(label, fontsize=7, pad=1.5)
@@ -306,7 +354,7 @@ def main() -> None:
     fig.tight_layout(h_pad=1.2, w_pad=0.3)
     fig.savefig(OUT_FIG / "examples.png", dpi=300)
     plt.close(fig)
-    print(f"wrote {len(macros)} numbers, 4 tables and 4 figures")
+    print(f"wrote {len(macros)} numbers, 4 tables and 6 figures")
 
 
 if __name__ == "__main__":

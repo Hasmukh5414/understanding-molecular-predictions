@@ -107,7 +107,7 @@ Model & Train & Val.\ RMSE & Val.\ MAE & Train & Val.\ RMSE & Val.\ MAE & Best e
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.92\linewidth]{training.png}
+\includegraphics[width=\linewidth]{training.png}
 \caption{Dashboard, model block with seed 1 selected: training and validation RMSE per epoch for AttentiveFP. The kept checkpoint is the epoch with the lowest validation RMSE; training stopped 40 epochs later (shaded).}\label{fig:training}
 \end{figure}
 
@@ -121,7 +121,7 @@ Model & Train & Val.\ RMSE & Val.\ MAE & Train & Val.\ RMSE & Val.\ MAE & Best e
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.78\linewidth]{overview.png}
+\includegraphics[width=0.8\linewidth]{overview.png}
 \caption{Dashboard, top of the page: model comparison (RMSE or MAE, mean $\pm$ sd over seeds, ESOL equation as dashed reference), the selected model's settings, and its overall accuracy with buttons that select the largest and smallest error.}\label{fig:overview}
 \end{figure}
 
@@ -137,7 +137,7 @@ Pooled over its six runs (\numPredictions{} validation predictions), \numBestMod
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.88\linewidth]{quality.png}
+\includegraphics[width=\linewidth]{quality.png}
 \caption{Dashboard: predicted vs measured \logS{} (left, colour = absolute error) and signed error along the measured range (right). Teal lines: mean error per \logS{} unit for random (solid) and scaffold (dashed) splits; grey band: $\pm$0.6 \logS{} measurement noise.}\label{fig:quality}
 \end{figure}
 
@@ -145,7 +145,7 @@ Pooled over its six runs (\numPredictions{} validation predictions), \numBestMod
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.9\linewidth]{characteristics.png}
+\includegraphics[width=\linewidth]{characteristics.png}
 \caption{Dashboard: RMSE per group (quartiles or counts, low $\rightarrow$ high) for ten characteristics, ordered by how much the error changes. Solid: random split; dashed: scaffold split; dotted: all molecules.}\label{fig:characteristics}
 \end{figure}
 
@@ -153,8 +153,8 @@ Pooled over its six runs (\numPredictions{} validation predictions), \numBestMod
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.8\linewidth]{groups.png}
-\caption{Dashboard: RMSE per functional group (left; a molecule counts in every group it contains) and the detail chart for the selected characteristic (right, heavy atoms; teal = RMSE per fifth of the molecules).}\label{fig:groups}
+\includegraphics[width=0.55\linewidth]{groups.png}
+\caption{Dashboard: RMSE per functional group; a molecule counts in every group it contains. Dashed: all molecules.}\label{fig:groups}
 \end{figure}
 
 \textbf{Functional groups} (Fig.~\ref{fig:groups}). Phosphorus-containing molecules (\numPCount{} predictions, mostly organophosphate pesticides) are the hardest group, with an RMSE of \numPWith{} against \numPWithout{} for all other molecules, followed by amides (\numAmideWith), sulfur (\numSulfurWith) and hydroxyl groups (\numHydroxylWith). The low error for nitriles rests on only \numNitrileCount{} predictions.
@@ -194,7 +194,7 @@ Molecule & Run & Measured & Predicted & Error & ESOL & Models off & Closest trai
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.76\linewidth]{molecule.png}
+\includegraphics[width=0.92\linewidth]{molecule.png}
 \caption{Dashboard, individual molecules: predictions sorted by error (left) and the detail of the selected molecule, norbormide, with its structure, ESOL prediction, other runs and closest training molecule (right).}\label{fig:molecule}
 \end{figure}
 

@@ -20,8 +20,8 @@ import websocket
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 OUT = Path(__file__).resolve().parents[1] / "screenshots"
 PORT = 9334
-WIDTH = 1400
-SCALE = 2
+WIDTH = 1000  # narrower than a desktop window so text is larger relative to the image
+SCALE = 3
 
 
 class Page:
@@ -90,19 +90,32 @@ class Page:
         self.settle()
         self.full_height()
 
-    def shot(self, name, start, end=None, whole_width=False, pad=12):
+    def collapse_sidebar(self):
+        self.js("(() => { const b = document.querySelector('[data-testid=\"stSidebarCollapseButton\"] button')"
+                " || document.querySelector('[data-testid=\"stSidebarHeader\"] button'); if (b) b.click(); })()")
+        time.sleep(1.5)
+        self.settle()
+        self.full_height()
+
+    def shot(self, name, start, end=None, whole_width=False, pad=12, column=False):
         """Crop from the element whose text starts with `start` to the top of the one starting with `end`,
         to the bottom of it with "bottom:<text>", or to the page end."""
         box = self.js(f"""(() => {{
             const find = t => [...document.querySelectorAll('h1,h2,h3,h4,p,div[data-testid="stMarkdownContainer"]')]
                                .find(e => e.innerText.trim().startsWith(t));
-            const main = document.querySelector('[data-testid="stMainBlockContainer"]').getBoundingClientRect();
-            const a = find({json.dumps(start)}).getBoundingClientRect();
+            const first = find({json.dumps(start)});
+            const main = ({json.dumps(column)} ? first.closest('[data-testid="stColumn"]')
+                          : document.querySelector('[data-testid="stMainBlockContainer"]')).getBoundingClientRect();
+            const a = first.getBoundingClientRect();
             const e = {json.dumps(end)};
             const b = !e ? document.querySelector('[data-testid="stMain"]').scrollHeight
                     : e.startsWith('bottom:') ? find(e.slice(7)).getBoundingClientRect().bottom + 8
                     : find(e).getBoundingClientRect().top;
-            return [main.left, a.top + window.scrollY, main.width, b - a.top];
+            const box = {json.dumps(column)} ? first.closest('[data-testid="stColumn"]')
+                        : document.querySelector('[data-testid="stMainBlockContainer"]');
+            const style = getComputedStyle(box);
+            const left = parseFloat(style.paddingLeft), right = parseFloat(style.paddingRight);
+            return [main.left + left, a.top + window.scrollY, main.width - left - right, b - a.top];
         }})()""")
         x, y, width, height = box
         if whole_width:
@@ -125,11 +138,11 @@ def main() -> None:
 
     page = Page(url)  # default view: AttentiveFP, both split types, all seeds, validation molecules
     try:
-        page.full_height()
-        page.shot("overview", "Understanding Molecular Predictions", "Predicted vs measured solubility")
+        page.collapse_sidebar()
+        page.shot("overview", "Model comparison", "Predicted vs measured solubility")
         page.shot("quality", "Predicted vs measured solubility", "Error by molecular characteristics")
         page.shot("characteristics", "Error by molecular characteristics", "Functional groups:")
-        page.shot("groups", "Functional groups:", "Individual molecules")
+        page.shot("groups", "Functional groups:", "Individual molecules", column=True)
         # select the largest error (norbormide) with the button, then show its detail
         page.click("(() => { const b = [...document.querySelectorAll('button')].find(e => e.innerText.includes('Largest error'));"
                    " const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
@@ -144,6 +157,7 @@ def main() -> None:
         page.click("(() => { const g = [...document.querySelectorAll('[data-testid=\"stRadio\"]')].find(e => e.innerText.startsWith('Seed'));"
                    " const l = [...g.querySelectorAll('label')].find(e => e.innerText.trim() === '1');"
                    " const r = l.getBoundingClientRect(); return [r.left + 8, r.top + r.height / 2]; })()")
+        page.collapse_sidebar()
         page.shot("training", "Training of", "Overall accuracy")
     finally:
         page.close()

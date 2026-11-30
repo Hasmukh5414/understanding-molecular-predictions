@@ -42,7 +42,7 @@ class DashboardTest(unittest.TestCase):
         app = self.run_app()
         next(b for b in app.button if b.label.startswith("Largest error")).click().run()
         self.assertEqual([e.value for e in app.exception], [])
-        self.assertTrue(any("under all 7 models" in m.value for m in app.markdown))
+        self.assertIn("What the GNN learned vs the ESOL equation", [h.value for h in app.subheader])
 
 
 if __name__ == "__main__":

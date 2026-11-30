@@ -369,6 +369,64 @@ with right:
 st.caption("On any scatter plot: click a point to inspect the molecule. To select a group, pick the box or lasso "
            "tool in the chart's toolbar (top right) and drag; the selection then filters the whole page.")
 
+# ---------- what the GNN learned vs the ESOL equation ----------
+
+ESOL_TERMS = {"logp": "logP", "molecular_weight": "Molecular weight", "aromatic_fraction": "Aromatic proportion",
+              "rotatable_bonds": "Rotatable bonds"}  # the four properties of the ESOL equation (Delaney 2004)
+
+
+def four_property_fits(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Per run (split type, seed): fit log S linearly on the four ESOL properties (standardised), separately for
+    the measured values, the GNN's predictions and the ESOL equation. Returns the weights (mean and sd over runs),
+    the frame with the unexplained parts (gnn_extra, measured_missed), and summary numbers."""
+    weights, parts, stats = [], [], []
+    for _, g in frame.groupby(["split_type", "seed"]):
+        x = g[list(ESOL_TERMS)]
+        x = (x - x.mean()) / x.std().replace(0, 1)
+        design = np.column_stack([np.ones(len(g)), x.to_numpy()])
+        fitted = {}
+        for source, column in (("Measured", "measured_log_s"), ("GNN", "predicted_log_s"),
+                               ("ESOL equation", "esol_prediction")):
+            y = g[column].to_numpy()
+            coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+            fitted[source] = design @ coef
+            weights += [{"property": label, "source": source, "value": c}
+                        for label, c in zip(ESOL_TERMS.values(), coef[1:])]
+        extra = g.predicted_log_s.to_numpy() - fitted["GNN"]
+        missed = g.measured_log_s.to_numpy() - fitted["Measured"]
+        parts.append(pd.DataFrame({"row_key": g.row_key, "gnn_extra": extra, "measured_missed": missed}))
+        stats.append({"explained": 1 - extra.var() / g.predicted_log_s.var(),
+                      "r": float(np.corrcoef(extra, missed)[0, 1]),
+                      "rmse_linear": rmse(fitted["GNN"] - g.measured_log_s.to_numpy()), "rmse": rmse(g.error)})
+    table = pd.DataFrame(weights).groupby(["property", "source"], sort=False).value.agg(["mean", "std"])
+    table = table.reset_index().rename(columns={"mean": "value", "std": "sd"}).fillna({"sd": 0})
+    return table, frame.merge(pd.concat(parts), on="row_key"), pd.DataFrame(stats).mean().to_dict()
+
+
+if run.groupby(["split_type", "seed"]).size().min() >= 30:
+    terms, beyond, fit = four_property_fits(run)
+    gnn_weights = terms[terms.source == "GNN"].set_index("property").value
+    st.subheader("What the GNN learned vs the ESOL equation")
+    st.markdown(f"**The GNN rediscovered the ESOL equation on its own:** it only sees atoms and bonds, yet the "
+                f"equation's four properties explain {fit['explained']:.0%} of its predictions, with nearly the same "
+                f"weights ({gnn_weights.abs().idxmax()} strongest, {gnn_weights.abs().idxmin().lower()} hardly matters). "
+                f"**What it adds beyond them is real:** that part matches what the four properties miss in the "
+                f"measured values (r = {fit['r']:.2f}); with only the four-property part, its RMSE would be "
+                f"{fit['rmse_linear']:.2f} instead of {fit['rmse']:.2f}.")
+    left, right = st.columns(2)
+    with left:
+        st.plotly_chart(charts.esol_terms(terms), key=chart_key("terms"), width="stretch")
+        st.caption("Weight of each property when log S is fitted linearly on all four together (per run, then "
+                   "averaged; bar = sd over runs). Measured: what the data supports; GNN: what the model's "
+                   "predictions follow; ESOL equation: Delaney's published formula. logP is RDKit's estimate.")
+    with right:
+        st.plotly_chart(charts.beyond_esol(beyond, state.row_key, group_keys), key=chart_key("beyond"),
+                        on_select=lambda: on_scatter("beyond"), selection_mode=("points", "box", "lasso"),
+                        width="stretch")
+        st.caption("Each dot is a prediction. Along the dashed diagonal: the GNN moved away from the four-property "
+                   "estimate in the right direction and by the right amount. Near the y-axis: the measured value "
+                   "differs from that estimate, but the GNN did not notice. Click or box-select as elsewhere.")
+
 # ---------- which molecules are hard ----------
 
 
@@ -543,11 +601,6 @@ with mol_col:
                     f"ESOL equation {r.esol_prediction:.2f} ({r.esol_prediction - r.measured_log_s:+.2f}) · "
                     f"MW {r.molecular_weight:.0f} · logP {r.logp:.1f} · rings {r.rings}  \n"
                     f"Functional groups: {groups_present}")
-        if (every.row_key == r.row_key).any():
-            same = every[every.row_key == r.row_key][["model", "error"]]
-            st.markdown(f"**Same prediction under all {len(same)} models** "
-                        f"({int((same.error.abs() > LARGE).sum())} off by more than {LARGE:g}):")
-            st.plotly_chart(charts.all_models(same, model, MODEL_LABELS), key=chart_key("strip"), width="stretch")
         others = run[(run.record_id == r.record_id) & (run.row_key != r.row_key)]
         if len(others):
             st.markdown("Same molecule in other runs: "

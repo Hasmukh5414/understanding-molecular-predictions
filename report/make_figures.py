@@ -172,7 +172,28 @@ def main() -> None:
     # Fixed groups (quartiles over both split types), so that random and scaffold rows are comparable.
     heavy_bins = pd.qcut(chosen.heavy_atoms, 4)
     sim_bins = pd.qcut(chosen.nearest_train_similarity, 4)
-    psa_bins = pd.qcut(chosen.polar_surface_area, 4)
+    aromatic = chosen.record_id.map(data.aromatic_fraction)
+    aromatic_bins = pd.cut(aromatic, [-0.001, 0, 0.27, 0.63, 1])
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.05), sharey=True)
+    for ax, (label, bins) in zip(axes, (("Heavy atoms", heavy_bins),
+                                        ("Similarity to training", sim_bins),
+                                        ("Aromatic fraction", aromatic_bins))):
+        for split, color, style, marker in (("random", BLUE, "-", "o"), ("scaffold", "#a75215", "--", "s")):
+            errors = chosen.loc[chosen.split_type == split, "error"]
+            scores = errors.groupby(bins, observed=False).agg(rmse)
+            ax.plot(range(1, len(scores) + 1), scores.values, color=color, ls=style, marker=marker,
+                    ms=4, label=split.capitalize())
+        ax.set_title(label)
+        ax.set_xticks(range(1, 5))
+        ax.set_xlabel("Group (low to high)")
+        ax.grid(axis="y", color="#e6e6e6", lw=0.6)
+    axes[0].set_ylabel("Validation RMSE (log S)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False)
+    fig.tight_layout(rect=(0, 0, 1, 0.86))
+    fig.savefig(OUT_FIG / "characteristics_by_split.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
+
     rows = [("All validation predictions", pd.Series(True, index=chosen.index)),
             ("Measured $\\log S < -6$", chosen.measured_log_s < -6),
             ("Measured $\\log S > 0$", chosen.measured_log_s > 0),
@@ -181,8 +202,6 @@ def main() -> None:
             (f"Heavy atoms {int(heavy_bins.cat.categories[-1].left) + 1}--{int(heavy_bins.cat.categories[-1].right)}",
              heavy_bins == heavy_bins.cat.categories[-1]),
             ("No ring", chosen.rings == 0), ("Three or more rings", chosen.rings >= 3),
-            (f"Polar surface area {psa_bins.cat.categories[2].left:.0f}--{psa_bins.cat.categories[2].right:.0f} \\AA$^2$",
-             psa_bins == psa_bins.cat.categories[2]),
             (f"Similarity to training $< {sim_bins.cat.categories[0].right:.2f}$", sim_bins == sim_bins.cat.categories[0]),
             (f"Similarity to training $> {sim_bins.cat.categories[-1].left:.2f}$", sim_bins == sim_bins.cat.categories[-1])]
     for label, column in (("Phosphorus", "fg_phosphorus"), ("Amide", "fg_amide"), ("Sulfur", "fg_sulfur"),
@@ -251,10 +270,8 @@ def main() -> None:
         + "".join(f"\\newcommand{{\\num{key}}}{{{value}}}\n" for key, value in macros.items()))
 
     # ---------- molecule examples, chosen separately within each split type ----------
-    examples = {"random": [("4-methoxypteridine", 0), ("prednisolone acetate", 2), ("Benzo(a)fluorene", 2),
-                           ("Napthacene", 1), ("Coumatetralyl", 0)],
-                "scaffold": [("4-methoxypteridine", 2), ("Benzo(j)fluoranthene", 0), ("Coumaphos", 0),
-                             ("vamidothion", 1), ("norbormide", 1)]}
+    examples = {"random": [("4-methoxypteridine", 0), ("Napthacene", 1), ("Coumatetralyl", 0)],
+                "scaffold": [("4-methoxypteridine", 2), ("Benzo(j)fluoranthene", 0), ("norbormide", 1)]}
     display = {"Napthacene": "Naphthacene", "prednisolone acetate": "Prednisolone acetate",
                "vamidothion": "Vamidothion", "norbormide": "Norbormide"}
     lines, panels = [], []
@@ -275,7 +292,7 @@ def main() -> None:
         if split == "random":
             lines.append("\\addlinespace[3pt]")
     (OUT_TEX / "table_examples.tex").write_text("\n".join(lines) + "\n")
-    fig, axes = plt.subplots(2, 5, figsize=(6.9, 3.25))
+    fig, axes = plt.subplots(2, 3, figsize=(6.9, 3.05))
     for ax, (split, seed, label, row, image) in zip(axes.flat, panels):
         ax.imshow(image)
         ax.set_axis_off()
@@ -289,7 +306,7 @@ def main() -> None:
     fig.tight_layout(h_pad=1.2, w_pad=0.3)
     fig.savefig(OUT_FIG / "examples.png", dpi=300)
     plt.close(fig)
-    print(f"wrote {len(macros)} numbers, 4 tables and 3 figures")
+    print(f"wrote {len(macros)} numbers, 4 tables and 4 figures")
 
 
 if __name__ == "__main__":

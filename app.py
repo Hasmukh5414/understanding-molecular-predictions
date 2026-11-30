@@ -275,8 +275,10 @@ if bundle["settings"] is not None:
     rank = {m: int((part.score < part.score[part.config_id == chosen[m]].iloc[0]).sum()) + 1
             for m, part in scores.groupby("model") if (part.config_id == chosen[m]).any()}
     n_runs = tried.groupby(["model", "config_id"]).size().max()
-    with st.expander(f"Settings explored: {len(scores)} settings, {scores.groupby('model').size().max()} per model "
-                     f"· validation {metric}, {scope}"):
+    # The label must not change with the selection: Streamlit identifies an expander by its label, so a new
+    # label would count as a new expander and close it on every sidebar change.
+    with st.expander(f"Settings explored: {len(scores)} settings, {scores.groupby('model').size().max()} per model"):
+        st.caption(f"Validation {metric} · {scope} (follows the sidebar and the metric switch).")
         between = best_per_model.max() - best_per_model.min()
         lead = ("The setting matters more than the model" if within.median() > between
                 else "The model matters as much as its setting")

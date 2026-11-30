@@ -235,8 +235,10 @@ def ranking_note(summary: pd.DataFrame) -> str | None:
         return None
     text = "; ".join(f"{s}: {n} of {total} models within one seed sd of {MODEL_LABELS[best.model]} "
                      f"({best.value_mean:.2f} ± {best.value_sd:.2f})" for s, best, n, total in parts)
-    reliable = all(n <= total // 3 for _, _, n, total in parts)
-    lead = "The ranking holds across seeds" if reliable else "Most differences between models are within seed noise"
+    close = sum(n for _, _, n, _ in parts) / sum(total for _, _, _, total in parts)
+    lead = ("The ranking holds across seeds" if close <= 1 / 3 else
+            "Most differences between models are within seed noise" if close >= 2 / 3 else
+            "Some differences between models are within seed noise")
     return f"**{lead}** — {text}."
 
 
@@ -267,9 +269,12 @@ if bundle["settings"] is not None:
     within = settings.groupby("model").mean_validation_rmse.agg(lambda x: x.max() - x.min())
     best_per_model = settings.groupby("model").mean_validation_rmse.min()
     with st.expander(f"Settings explored: {len(settings)} settings, {settings.groupby('model').size().max()} per model"):
-        st.markdown(f"**The setting matters more than the model:** within one model, settings differ by up to "
-                    f"{within.max():.2f} RMSE ({MODEL_LABELS[within.idxmax()]}); the best settings of the "
-                    f"{len(best_per_model)} models differ by only {best_per_model.max() - best_per_model.min():.2f}.")
+        between = best_per_model.max() - best_per_model.min()
+        lead = ("The setting matters more than the model" if within.median() > between
+                else "The model matters as much as its setting")
+        st.markdown(f"**{lead}:** within one model, settings differ by up to {within.max():.2f} RMSE "
+                    f"({MODEL_LABELS[within.idxmax()]}; median over models {within.median():.2f}); the best settings "
+                    f"of the {len(best_per_model)} models differ by {between:.2f}.")
         st.plotly_chart(charts.settings_explored(settings, chosen, MODEL_LABELS), key=chart_key("settings"),
                         width="stretch")
         st.caption("Each dot is one setting, scored on mean validation RMSE over 3 random + 3 scaffold runs. "
@@ -278,10 +283,12 @@ if bundle["settings"] is not None:
         spans = sorted(effects, key=lambda e: max(e["median"]) - min(e["median"]), reverse=True)
         strongest = spans[0]
         worst_value = strongest["values"][int(np.argmax(strongest["median"]))]
+        weakest = spans[-1]
+        weak_span = max(weakest["median"]) - min(weakest["median"])
         st.markdown(f"**{strongest['name'].capitalize()} matters most: {worst_value} is worst** "
                     f"(median {max(strongest['median']):.2f} vs {min(strongest['median']):.2f}); "
-                    f"{spans[-1]['name']} hardly matters "
-                    f"({max(spans[-1]['median']) - min(spans[-1]['median']):.2f} between its values).")
+                    f"{weakest['name']} {'hardly matters' if weak_span < 0.02 else 'matters least'} "
+                    f"({weak_span:.2f} between its values).")
         st.plotly_chart(charts.setting_effects(effects), key=chart_key("effects"), width="stretch")
         st.caption("Each panel: median validation RMSE of all settings (all models) that use a value; bar = middle "
                    "half of those settings; dark dot = clearly worst value (> 0.05 above the best). Settings were sampled together, so one panel "
@@ -361,17 +368,22 @@ with left:
         figure = charts.error_vs_esol(run, state.row_key, group_keys)
         share = charts.quadrant_shares(focus.error, focus.esol_prediction - focus.measured_log_s)
         note = (f"Grey bands: within ±0.5 log S. Both wrong for {share['both wrong']:.0%} of predictions: when the "
-                "published equation fails too, the molecule itself is unusual (or its measurement is).")
+                "published equation fails too, the molecule itself is often unusual (or its measurement is).")
     st.plotly_chart(figure, key=chart_key("points"), on_select=lambda: on_scatter("points"),
                     selection_mode=("points", "box", "lasso"), width="stretch")
     st.caption(f"{len(run)} points. {note}")
     if view != "Predicted vs measured" and run.groupby(["split_type", "seed"]).size().min() >= 30:
         four = four_property_summary(run)
-        st.markdown(f"**The GNN rediscovered the ESOL equation on its own:** it sees only atoms and bonds, yet the "
-                    f"equation's four properties (logP, molecular weight, aromatic proportion, rotatable bonds) "
-                    f"explain {four['explained']:.0%} of its predictions. The rest is what makes it better: with "
-                    f"only the four-property part its RMSE would be {four['rmse_linear']:.2f} instead of "
-                    f"{four['rmse']:.2f}.")
+        follows = ("mostly follows" if four["explained"] >= 0.6 else
+                   "partly follows" if four["explained"] >= 0.3 else "hardly follows")
+        gain = four["rmse_linear"] - four["rmse"]
+        rest = (f"The rest makes it better: with only the four-property part its RMSE would be "
+                f"{four['rmse_linear']:.2f} instead of {four['rmse']:.2f}." if gain > 0.05 else
+                f"The rest adds little: with only the four-property part its RMSE would be "
+                f"{four['rmse_linear']:.2f} (now {four['rmse']:.2f}).")
+        st.markdown(f"**{MODEL_LABELS[model]} {follows} the ESOL equation's four properties:** it sees only atoms "
+                    f"and bonds, yet logP, molecular weight, aromatic proportion and rotatable bonds explain "
+                    f"{four['explained']:.0%} of its predictions here. {rest}")
 with right:
     st.subheader("Error across the solubility range")
 
@@ -381,8 +393,10 @@ with right:
                 f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}**")
     n_low = int((molecules.measured_log_s <= by_bin.index[0].right).sum())
     n_high = int((molecules.measured_log_s > by_bin.index[-1].left).sum())
-    st.markdown(f"Few examples at the ends: only {n_low} of {len(molecules)} molecules in the whole dataset have "
-                f"log S ≤ {by_bin.index[0].right:g}, and {n_high} have log S > {by_bin.index[-1].left:g}.")
+    sparse = max(n_low, n_high) / len(molecules) < 0.05
+    st.markdown(f"{'Few examples at the ends: only ' if sparse else ''}{n_low} of {len(molecules)} molecules in the "
+                f"whole dataset have log S ≤ {by_bin.index[0].right:g}, and {n_high} have log S > "
+                f"{by_bin.index[-1].left:g}.")
     st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
                     key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
@@ -467,23 +481,57 @@ def show_functional_groups() -> None:
                "Orange outline: groups of the selected molecule.")
 
 
-direction = "rises" if top.high_group == panels[0]["groups"].group.iloc[-1] else "changes"
+top_groups = next(p["groups"] for p in panels if p["key"] == top.key)
+direction = ("rises" if top.high_group == top_groups.group.iloc[-1] and top.low_group == top_groups.group.iloc[0]
+             else "falls" if top.high_group == top_groups.group.iloc[0] and top.low_group == top_groups.group.iloc[-1]
+             else "changes")
 st.subheader("Error by molecular characteristics")
 st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
             f"{top.high:.2f} ({top.high_group})**")
 familiar = next((p for p in panels if p["key"] == "nearest_train_similarity"), None)
 if familiar is not None and familiar["key"] != top.key:
     g = familiar["groups"]
-    line = (f"**Unfamiliar molecules are harder:** RMSE {g.rmse.iloc[0]:.2f} for the least similar quarter vs "
-            f"{g.rmse.iloc[-1]:.2f} for the most similar")
-    st.markdown(line + ".")
+    gap = g.rmse.iloc[0] - g.rmse.iloc[-1]
+    lead = ("Unfamiliar molecules are harder" if gap > 0.1 else
+            "Familiar molecules are harder" if gap < -0.1 else "Similarity to training hardly matters here")
+    st.markdown(f"**{lead}:** RMSE {g.rmse.iloc[0]:.2f} for the least similar quarter vs "
+                f"{g.rmse.iloc[-1]:.2f} for the most similar.")
 st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
                 on_select=on_overview_click, selection_mode="points", width="stretch")
 st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
            "high values; flat line = hardly matters. Dotted: all molecules. Dot size: number of molecules. "
            + ("Solid line: random split, dashed line: scaffold split. " if both_splits else "") +
-           "Click a panel's line for its detail below. Molecular weight, heavy atoms, rings and polar surface "
-           "area largely measure the same thing, size: with size held fixed, their effects almost vanish.")
+           "Click a panel's line for its detail below.")
+
+
+def beyond_size(frame: pd.DataFrame) -> list[tuple[str, float, float]]:
+    """Spearman correlation of |error| with each size-related characteristic, raw and with the number of heavy
+    atoms held fixed (partial, on ranks), per run (split type, seed) and averaged."""
+    out = []
+    for column in ("molecular_weight", "rings", "polar_surface_area"):
+        raw, partial = [], []
+        for _, g in frame.groupby(["split_type", "seed"]):
+            r = g[[column, "abs_error", "heavy_atoms"]].rank()
+
+            def residual(y):
+                return y - np.polyval(np.polyfit(r.heavy_atoms, y, 1), r.heavy_atoms)
+            raw.append(r[column].corr(r.abs_error))
+            partial.append(float(np.corrcoef(residual(r[column]), residual(r.abs_error))[0, 1]))
+        out.append((SHORT_NAMES[column], float(np.nanmean(raw)), float(np.nanmean(partial))))
+    return out
+
+
+if run.groupby(["split_type", "seed"]).size().min() >= 30:
+    checks = [c for c in beyond_size(run) if abs(c[1]) >= 0.15]  # only characteristics that seem to matter
+    gone = [f"{n.lower()} (ρ {a:.2f} → {b:.2f})" for n, a, b in checks if abs(b) < 0.1]
+    kept = [f"{n.lower()} (ρ {a:.2f} → {b:.2f})" for n, a, b in checks if abs(b) >= 0.1]
+    if gone or kept:
+        text = "With the number of heavy atoms held fixed, "
+        text += (f"{', '.join(gone)} lose{'s' if len(gone) == 1 else ''} {'its' if len(gone) == 1 else 'their'} "
+                 f"effect — {'it is' if len(gone) == 1 else 'they are'} mostly molecule size again" if gone else "")
+        text += ("; " if gone and kept else "")
+        text += (f"{', '.join(kept)} still matter{'s' if len(kept) == 1 else ''} beyond size" if kept else "")
+        st.caption(text + ". Spearman correlation with |error|, per run, averaged.")
 fg_col, detail_col = st.columns(2)
 with fg_col:
     fg = characteristic_groups(run, "functional_groups")

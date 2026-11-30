@@ -37,7 +37,7 @@ class DashboardTest(unittest.TestCase):
         self.assertTrue(any("seed sd" in m.value for m in app.markdown))
         {r.label: r for r in app.radio}["View"].set_value("GNN vs ESOL equation error").run()
         self.assertEqual([e.value for e in app.exception], [])
-        self.assertTrue(any("rediscovered the ESOL equation" in m.value for m in app.markdown))
+        self.assertTrue(any("the ESOL equation's four properties" in m.value for m in app.markdown))
 
     def test_selected_molecule_shows_every_model(self):
         app = self.run_app()

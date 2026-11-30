@@ -1,0 +1,434 @@
+"""Understanding Molecular Predictions: overall comparison → error patterns → one molecule.
+
+Every block is linked through shared state:
+  model           chosen by clicking a model in the comparison (or the sidebar)
+  row_key         one prediction (split type | seed | molecule): click a point, a table row,
+                  or the largest/smallest error button
+  group           a set of predictions: drag a box or lasso on any scatter plot, or click a
+                  functional-group bar
+  characteristic  chosen by clicking a panel in "error by molecular characteristics"; shown in the detail chart
+
+Split type and seed default to "All": every chart then pools the matching runs (the overall
+picture). Picking one narrows every block, the model comparison included.
+
+Clicks are handled in callbacks, which run before the page is redrawn. After each click the
+chart gets a fresh key, so its own selection highlight never lingers and clicking again works.
+"""
+
+import json
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+from dashboard import charts
+from dashboard.data import (CHARACTERISTICS, MEASUREMENT_NOISE, MODEL_LABELS, PARTITION_LABELS,
+                            SHORT_NAMES, characteristic_bins, data_folder, load_bundle, rmse)
+from dashboard.molecule import structure_svg
+
+st.set_page_config(page_title="Understanding Molecular Predictions", layout="wide")
+
+bundle = load_bundle(str(data_folder()))
+molecules, predictions, runs = bundle["molecules"], bundle["predictions"], bundle["runs"]
+partitions = bundle["manifest"]["partitions"]
+models = list(bundle["manifest"]["models"])
+FG_COLUMNS = [c for c in molecules.columns if c.startswith("fg_") and molecules[c].any()]
+state = st.session_state
+
+TRAINING_PATIENCE = 40  # early-stopping patience used in esol-gnn (esol/train.py)
+PARAM_LABELS = {"hidden": "hidden size", "num_layers": "layers", "dropout": "dropout", "lr": "learning rate",
+                "batch_size": "batch size", "weight_decay": "weight decay", "pooling": "pooling",
+                "heads": "attention heads", "num_timesteps": "readout steps"}
+
+# ---------- shared state and click callbacks ----------
+
+state.setdefault("group", None)
+state.setdefault("row_key", None)
+state.setdefault("nonce", 0)
+state.setdefault("characteristic", None)  # None: follow the characteristic that matters most
+
+
+def chart_key(name: str) -> str:
+    return f"{name}_{state.nonce}"
+
+
+def selection(name: str) -> dict:
+    widget = state.get(chart_key(name))
+    return widget["selection"] if widget else {}
+
+
+def on_model_click() -> None:
+    if points := selection("comparison").get("points"):
+        state.model = state.model_select = points[0]["customdata"]
+        state.group = None
+    state.nonce += 1
+
+
+def on_model_select() -> None:
+    state.model = state.model_select
+    state.group = None
+
+
+def on_scatter(name: str) -> None:
+    """A click selects one molecule; a box or lasso makes the enclosed predictions the active group."""
+    chosen = selection(name)
+    points = [p for p in chosen.get("points", []) if isinstance(p.get("customdata"), list)]
+    if chosen.get("box") or chosen.get("lasso"):
+        if points:
+            keys = sorted({str(p["customdata"][0]) for p in points})
+            state.group = {"kind": "selection", "keys": keys, "label": f"{len(keys)} selected predictions"}
+    elif points:
+        state.row_key = str(points[0]["customdata"][0])
+    state.nonce += 1
+
+
+def on_overview_click() -> None:
+    if points := selection("overview").get("points"):
+        state.characteristic = points[0]["customdata"]
+    state.nonce += 1
+
+
+def on_functional_group_click() -> None:
+    if points := selection("fg").get("points"):
+        value = str(points[0]["customdata"])
+        same = state.group and state.group.get("value") == value
+        state.group = None if same else {"kind": "functional_groups", "value": value, "label": f"with {value}"}
+    state.nonce += 1
+
+
+def on_table_select(table: pd.DataFrame) -> None:
+    rows = selection("table").get("rows", [])
+    if rows:
+        state.row_key = table.iloc[rows[0]].row_key
+    state.nonce += 1
+
+
+def select_row(row_key: str) -> None:
+    state.row_key = row_key
+
+
+def clear_group() -> None:
+    state.group = None
+
+
+def group_members(frame: pd.DataFrame, group: dict) -> set:
+    """Functional groups are rules re-applied to the current view; box/lasso selections are fixed sets."""
+    if group["kind"] == "functional_groups":
+        return set(frame.row_key[frame[f"fg_{group['value']}"]])
+    return set(group["keys"]) & set(frame.row_key)
+
+
+# ---------- sidebar: which runs and which molecules ----------
+
+partition_options = partitions[::-1] + ["all"]
+labels_for = {**PARTITION_LABELS, "all": "All molecules"}
+with st.sidebar:
+    st.header("Settings")
+    default_partition = "test" if "test" in partitions else "validation"
+    partition = st.radio("Molecules", partition_options, index=partition_options.index(default_partition),
+                         format_func=labels_for.get,
+                         help="Judge the model on molecules it did not train on (test or validation). "
+                              "'All' also includes training molecules, which the model has already seen.")
+    split_choice = st.radio("Split type", ["all", "random", "scaffold"], horizontal=True,
+                            format_func=lambda s: "All" if s == "all" else s.capitalize(),
+                            help="Scaffold: validation and test molecules have ring cores never seen in training.")
+    if "model" not in state:
+        judged = runs[runs.partition == default_partition]
+        state.model = state.model_select = judged.groupby("model").rmse.mean().idxmin()
+    st.selectbox("Model", models, key="model_select", format_func=MODEL_LABELS.get, on_change=on_model_select)
+    with st.expander("Run details"):
+        seed_choice = st.radio("Seed", ["all", 0, 1, 2], horizontal=True,
+                               format_func=lambda s: "All" if s == "all" else str(s),
+                               help="Every model was trained 3 times on 3 different random splits (seed k = "
+                                    "split file k + training seed k). 'All' pools them; pick one to inspect a single run.")
+    st.caption(f"Data: `{bundle['manifest']['experiment']}` experiment · settings chosen on validation RMSE.")
+
+split_types = ["random", "scaffold"] if split_choice == "all" else [split_choice]
+seeds = [0, 1, 2] if seed_choice == "all" else [seed_choice]
+model = state.model
+
+
+def select_runs(frame: pd.DataFrame) -> pd.DataFrame:
+    return frame[frame.split_type.isin(split_types) & frame.seed.isin(seeds)]
+
+
+run = select_runs(predictions[predictions.model == model])
+if partition != "all":
+    run = run[run.partition == partition]
+run = run.merge(molecules.drop(columns=["measured_log_s"]), on="record_id").reset_index(drop=True)
+run["row_key"] = run.split_type + "|" + run.seed.astype(str) + "|" + run.record_id.astype(str)
+run["run_label"] = run.split_type + " " + run.seed.astype(str)
+pooled = len(split_types) * len(seeds) > 1
+both_splits = len(split_types) > 1  # then trends are drawn per split type: random solid, scaffold dashed
+SPLIT_NOTE = " (solid: random split, dashed: scaffold split)" if both_splits else ""
+
+group_keys = group_members(run, state.group) if state.group else None
+if group_keys is not None and not group_keys:
+    state.group, group_keys = None, None  # the group has no predictions in this view
+focus = run[run.row_key.isin(group_keys)] if group_keys is not None else run
+if state.row_key is not None and not (run.row_key == state.row_key).any():
+    state.row_key = None
+selected_row = run[run.row_key == state.row_key].iloc[0] if state.row_key is not None else None
+
+scope = (f"{'both split types' if split_choice == 'all' else split_choice + ' split'}, "
+         f"{'all 3 seeds' if seed_choice == 'all' else f'seed {seed_choice}'}")
+st.title("Understanding Molecular Predictions")
+status = f"**{MODEL_LABELS[model]}** · {scope} · {labels_for[partition].lower()}"
+status += f" ({len(run)} predictions)" if pooled else f" ({len(run)} molecules)"
+if state.group:
+    status += f" · group **{state.group['label']}** ({len(focus)})"
+if selected_row is not None:
+    status += f" · molecule **{selected_row.compound_id.strip()}**"
+st.markdown(status)
+
+# ---------- model comparison ----------
+
+st.subheader("Model comparison")
+metric = st.radio("Metric", ["RMSE", "MAE"], horizontal=True, label_visibility="collapsed",
+                  help="RMSE weighs large errors more; MAE is the average absolute error. Both in log S.")
+comparison_partition = partition if partition != "all" else default_partition
+part_runs = select_runs(runs[runs.partition == comparison_partition])
+summary = (part_runs.groupby(["model", "split_type"])[metric.lower()]
+           .agg(value_mean="mean", value_sd="std").reset_index())
+summary["value_sd"] = summary.value_sd.fillna(0)
+score = rmse if metric == "RMSE" else (lambda e: float(np.mean(np.abs(e))))
+reference = {}
+for s in split_types:
+    judged = predictions[(predictions.model == model) & (predictions.split_type == s)
+                         & predictions.seed.isin(seeds) & (predictions.partition == comparison_partition)]
+    judged = judged.merge(molecules[["record_id", "esol_prediction"]], on="record_id")
+    reference[s] = float(np.mean([score(g.esol_prediction - g.measured_log_s) for _, g in judged.groupby("seed")]))
+st.plotly_chart(charts.model_comparison(summary, model, reference, MODEL_LABELS, split_types, metric),
+                key=chart_key("comparison"), on_select=on_model_click, selection_mode="points", width="stretch")
+
+model_runs = select_runs(runs[(runs.model == model) & (runs.partition == comparison_partition)])
+first = model_runs.iloc[0]
+settings = json.loads(first.params)
+chips = " · ".join(f"{PARAM_LABELS.get(k, k)} **{v:g}**" if isinstance(v, (int, float)) else
+                   f"{PARAM_LABELS.get(k, k)} **{v}**" for k, v in sorted(settings.items()))
+epochs = (f"best epoch {first.best_epoch}" if len(model_runs) == 1 else
+          f"best epoch {model_runs.best_epoch.min()}–{model_runs.best_epoch.max()} over {len(model_runs)} runs")
+spread = "mean ± sd over 3 seeds" if seed_choice == "all" else f"seed {seed_choice} only"
+st.markdown(f"**{MODEL_LABELS[model]}:** {chips} · {first.parameter_count / 1000:.0f}k parameters · {epochs}")
+st.caption(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
+           "Click a model to investigate it below.")
+
+if bundle["history"] is not None and seed_choice != "all":
+    # One run per split type: only when a single seed is chosen in the sidebar (Run details).
+    curves = select_runs(bundle["history"][bundle["history"].model == model])
+    validated = select_runs(runs[(runs.model == model) & (runs.partition == "validation")])
+    best_epochs = {(r.split_type, r.seed): int(r.best_epoch) for r in validated.itertuples()}
+    kept = " · ".join(f"{r.split_type} kept epoch {r.best_epoch}, validation RMSE {r.rmse:.2f}"
+                      for r in validated.itertuples())
+    st.markdown(f"**Training of {MODEL_LABELS[model]}, seed {seed_choice}:** {kept}")
+    st.plotly_chart(charts.training_curves(curves, best_epochs, split_types, seed_choice), key=chart_key("curves"),
+                    width="stretch")
+    st.caption("Each run trains until its validation error has not improved for "
+               f"{TRAINING_PATIENCE} epochs (shaded), then the epoch with the lowest validation error is kept. "
+               "The training line is measured during training with dropout on, so it reads higher than the "
+               "kept checkpoint's training RMSE.")
+elif bundle["history"] is not None:
+    st.caption("Training curves: pick a seed under *Run details* in the sidebar.")
+
+# ---------- headline numbers ----------
+
+esol_rmse = rmse(focus.esol_prediction - focus.measured_log_s)
+model_rmse = rmse(focus.error)
+st.subheader(f"Overall accuracy of {MODEL_LABELS[model]}{' for this group' if state.group else ''}")
+cols = st.columns([1, 1, 1, 1.4])
+cols[0].metric("RMSE (log S)", f"{model_rmse:.2f}", f"{model_rmse - esol_rmse:+.2f} vs ESOL equation",
+               delta_color="inverse")
+cols[1].metric("MAE (log S)", f"{focus.abs_error.mean():.2f}")
+cols[2].metric("Within ±0.5 log S", f"{(focus.abs_error <= 0.5).mean():.0%}")
+with cols[3]:
+    worst = focus.loc[focus.abs_error.idxmax()]
+    best = focus.loc[focus.abs_error.idxmin()]
+    st.button(f"Largest error · {worst.compound_id.strip()} ({worst.error:+.2f})", on_click=select_row,
+              args=(worst.row_key,), width="stretch", help=f"{worst.run_label}. Selects it in every chart.")
+    st.button(f"Smallest error · {best.compound_id.strip()} ({best.error:+.2f})", on_click=select_row,
+              args=(best.row_key,), width="stretch", help=f"{best.run_label}. Selects it in every chart.")
+if state.group:
+    st.button(f"✕ Clear group: {state.group['label']}", on_click=clear_group)
+
+overall = rmse(run.error)
+
+# ---------- prediction quality ----------
+
+edges = np.arange(np.floor(run.measured_log_s.min()), np.ceil(run.measured_log_s.max()) + 1, 1.0)
+by_bin = run.groupby(pd.cut(run.measured_log_s, edges), observed=True).error.agg(["mean", "size"])
+by_bin = by_bin[by_bin["size"] >= 10]
+low_end, high_end = by_bin.iloc[0], by_bin.iloc[-1]
+pulled = low_end["mean"] > 0 > high_end["mean"]
+left, right = st.columns(2)
+with left:
+    st.subheader("Predicted vs measured solubility")
+    view = st.radio("View", ["Predicted vs measured", "GNN vs ESOL equation error"], horizontal=True,
+                    label_visibility="collapsed")
+    if view == "Predicted vs measured":
+        figure = charts.parity(run, state.row_key, group_keys)
+        note = "Grey band: within ±0.5 log S."
+    else:
+        figure = charts.error_vs_esol(run, state.row_key, group_keys)
+        note = "Outside both grey bands in the same direction: GNN and ESOL equation are both wrong the same way."
+    st.plotly_chart(figure, key=chart_key("points"), on_select=lambda: on_scatter("points"),
+                    selection_mode=("points", "box", "lasso"), width="stretch")
+    st.caption(f"{len(run)} points. {note}")
+with right:
+    st.subheader("Error across the solubility range")
+
+    def describe(interval, mean):
+        return f"log S {interval.left:g} to {interval.right:g} predicted {'too soluble' if mean > 0 else 'too insoluble'} ({mean:+.2f})"
+    st.markdown(f"**{'Predictions are pulled toward the middle: ' if pulled else ''}"
+                f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}**")
+    st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
+                    key=chart_key("residuals"),
+                    on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
+                    width="stretch")
+    st.caption(f"Teal: mean error per log S unit{SPLIT_NOTE}. Grey band: typical measurement noise "
+               f"(±{MEASUREMENT_NOISE}).")
+st.caption("On any scatter plot: click a point to inspect the molecule. To select a group, pick the box or lasso "
+           "tool in the chart's toolbar (top right) and drag; the selection then filters the whole page.")
+
+# ---------- which molecules are hard ----------
+
+
+def characteristic_groups(frame: pd.DataFrame, column: str) -> pd.DataFrame:
+    kind = CHARACTERISTICS[column][1]
+    if kind == "groups":
+        rows = [{"group": c[3:], "molecules": int(frame[c].sum()), "bias": frame.error[frame[c]].mean(),
+                 "rmse": rmse(frame.error[frame[c]])} for c in FG_COLUMNS if frame[c].any()]
+        return pd.DataFrame(rows)
+    labels = pd.Series(characteristic_bins(frame[column], kind), index=frame.index)
+    table = frame.assign(group=labels).groupby("group", observed=True)
+    out = table.agg(molecules=("error", "size"), bias=("error", "mean")).reset_index()
+    out["rmse"] = table.error.apply(rmse).values
+    if both_splits:  # same groups, RMSE per split type
+        for s in split_types:
+            part = frame.split_type == s
+            per = frame[part].assign(group=labels[part]).groupby("group", observed=False).error.apply(rmse)
+            out[f"rmse_{s}"] = per.reindex(out.group).values
+    out["group"] = out.group.astype(str)
+    return out
+
+
+# Small multiples of RMSE per group for every ordered characteristic; functional groups as sorted bars.
+overview_rows, panels = [], []
+for column, (label, kind, _) in CHARACTERISTICS.items():
+    if kind == "groups":
+        continue
+    groups = characteristic_groups(run, column)
+    groups = groups[groups.molecules >= 5].reset_index(drop=True)
+    if len(groups) < 2:
+        continue
+    low, high = groups.loc[groups.rmse.idxmin()], groups.loc[groups.rmse.idxmax()]
+    overview_rows.append({"key": column, "name": SHORT_NAMES[column], "low": low.rmse, "high": high.rmse,
+                          "low_group": low.group, "high_group": high.group, "range": high.rmse - low.rmse})
+    panels.append({"key": column, "kind": kind, "name": SHORT_NAMES[column], "groups": groups,
+                   "range": high.rmse - low.rmse})
+overview = pd.DataFrame(overview_rows)
+panels.sort(key=lambda p: p["range"], reverse=True)
+top = overview.loc[overview.range.idxmax()]
+if state.characteristic not in set(overview.key):
+    state.characteristic = None
+shown = state.characteristic or top.key
+
+
+def show_detail(column: str) -> None:
+    label, kind, _ = CHARACTERISTICS[column]
+    row = overview[overview.key == column].iloc[0]
+    st.markdown(f"**{label}** · hardest: {row.high_group} (RMSE {row.high:.2f}) · "
+                f"easiest: {row.low_group} ({row.low:.2f})")
+    if kind == "quantile":
+        figure = charts.numeric_detail(run, column, label, state.row_key, group_keys, overall)
+        st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
+                        selection_mode=("points", "box", "lasso"), width="stretch")
+        st.caption("Each dot is a molecule. Teal: RMSE per fifth of the molecules. "
+                   "Box-select a range to make it the group.")
+    elif kind == "count":
+        labels = pd.Series(characteristic_bins(run[column], kind), index=run.index)
+        order = [str(c) for c in labels.cat.categories if (labels == c).any()]
+        figure = charts.count_detail(run, labels.astype(str), order, label, state.row_key, group_keys, overall)
+        st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
+                        selection_mode=("points", "box", "lasso"), width="stretch")
+        st.caption("Each dot is a molecule. Box: spread of errors per count. Teal: RMSE per count. "
+                   "Box-select points to make a group.")
+
+
+def show_functional_groups() -> None:
+    groups = characteristic_groups(run, "functional_groups")
+    marked = {c[3:] for c in FG_COLUMNS if selected_row is not None and selected_row[c]}
+    active = state.group["value"] if state.group and state.group["kind"] == "functional_groups" else None
+    st.plotly_chart(charts.functional_groups(groups, overall, active, marked), key=chart_key("fg"),
+                    on_select=on_functional_group_click, selection_mode="points", width="stretch")
+    st.caption("A molecule with several groups counts in each. Click a bar to focus on it; click again to clear. "
+               "Orange outline: groups of the selected molecule.")
+
+
+direction = "rises" if top.high_group == panels[0]["groups"].group.iloc[-1] else "changes"
+st.subheader("Error by molecular characteristics")
+st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
+            f"{top.high:.2f} ({top.high_group})**")
+st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
+                on_select=on_overview_click, selection_mode="points", width="stretch")
+st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
+           "high values; flat line = hardly matters. Dotted: all molecules. Dot size: number of molecules. "
+           + ("Solid line: random split, dashed line: scaffold split. " if both_splits else "") +
+           "Click a panel's line for its detail below.")
+fg_col, detail_col = st.columns(2)
+with fg_col:
+    fg = characteristic_groups(run, "functional_groups")
+    fg = fg[fg.molecules >= 10].sort_values("rmse")
+    st.markdown(f"**Functional groups: hardest with {fg.group.iloc[-1]}** (RMSE {fg.rmse.iloc[-1]:.2f}), "
+                f"easiest with {fg.group.iloc[0]} ({fg.rmse.iloc[0]:.2f})")
+    show_functional_groups()
+with detail_col:
+    show_detail(shown)
+
+# ---------- molecules ----------
+
+st.subheader("Individual molecules")
+table_col, mol_col = st.columns([1.9, 1])
+with table_col:
+    columns = ["row_key", "compound_id", "measured_log_s", "predicted_log_s", "error", "nearest_train_similarity"]
+    if pooled:
+        columns.insert(2, "run_label")
+    table = focus.sort_values("abs_error", ascending=False)[columns].reset_index(drop=True)
+    table["compound_id"] = table.compound_id.str.strip()
+    st.dataframe(
+        table, hide_index=True, width="stretch", height=420, key=chart_key("table"),
+        on_select=lambda: on_table_select(table), selection_mode="single-row",
+        column_config={"row_key": None, "compound_id": st.column_config.TextColumn("Compound", width="medium"),
+                       "run_label": st.column_config.TextColumn("Run", width="small"),
+                       "measured_log_s": st.column_config.NumberColumn("Measured", format="%.2f", width="small"),
+                       "predicted_log_s": st.column_config.NumberColumn("Predicted", format="%.2f", width="small"),
+                       "error": st.column_config.NumberColumn("Error", format="%+.2f", width="small"),
+                       "nearest_train_similarity": st.column_config.NumberColumn(
+                           "Similarity", format="%.2f", width="small",
+                           help="Tanimoto similarity to the closest training molecule (1 = identical)")})
+    st.caption(f"{len(table)} rows{' in the group' if state.group else ''}, largest error first. "
+               "Select a row to inspect it.")
+with mol_col:
+    if selected_row is None:
+        st.info("Select a molecule: click a point, a table row, or the largest/smallest error button.")
+    else:
+        r = selected_row
+        st.markdown(f"#### {r.compound_id.strip()}")
+        st.image(structure_svg(r.smiles), width="content")
+        a, b, c = st.columns(3)
+        a.metric("Measured", f"{r.measured_log_s:.2f}")
+        b.metric("Predicted", f"{r.predicted_log_s:.2f}")
+        c.metric("Error", f"{r.error:+.2f}")
+        rank = int((run.abs_error > r.abs_error).sum()) + 1
+        groups_present = ", ".join(c[3:] for c in FG_COLUMNS if r[c]) or "none of the listed groups"
+        st.markdown(f"{r.run_label} · {r.partition} molecule · error rank **{rank} of {len(run)}**  \n"
+                    f"ESOL equation {r.esol_prediction:.2f} ({r.esol_prediction - r.measured_log_s:+.2f}) · "
+                    f"MW {r.molecular_weight:.0f} · logP {r.logp:.1f} · rings {r.rings}  \n"
+                    f"Functional groups: {groups_present}")
+        others = run[(run.record_id == r.record_id) & (run.row_key != r.row_key)]
+        if len(others):
+            st.markdown("Same molecule in other runs: "
+                        + " · ".join(f"{o.run_label} {o.error:+.2f}" for o in others.itertuples()))
+        neighbour = molecules[molecules.record_id == r.nearest_train_record_id].iloc[0]
+        with st.expander(f"Closest training molecule: {neighbour.compound_id.strip()} "
+                         f"(similarity {r.nearest_train_similarity:.2f}, measured {neighbour.measured_log_s:.2f})"):
+            st.image(structure_svg(neighbour.smiles, 300, 200), width="content")

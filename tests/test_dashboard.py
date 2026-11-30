@@ -45,17 +45,6 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual([e.value for e in app.exception], [])
         self.assertNotIn("What the GNN learned vs the ESOL equation", [h.value for h in app.subheader])
 
-    def test_finding_cards(self):
-        app = self.run_app()
-        cards = [b.key for b in app.button if b.key and b.key.startswith("card_")]
-        self.assertGreaterEqual(len(cards), 4)
-        self.assertIn("Look-alike molecules: does the model see the difference?", [h.value for h in app.subheader])
-        for key in cards:
-            app.button(key=key).click().run()
-            self.assertEqual([e.value for e in app.exception], [], key)
-            app.button(key=key).click().run()  # second click resets
-            self.assertEqual([e.value for e in app.exception], [], key)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,6 @@ Each chart type matches its question:
   settings_explored         strip                every setting tried per model, the chosen one highlighted
   setting_effects           small multiples      validation RMSE per value of each setting
   hard_for_all              heatmap              hardest predictions x models, signed error
-  lookalikes                scatter              solubility jump to the closest training molecule: measured vs predicted
 
 Every figure carries `customdata` so a click or a box/lasso selection can be turned back into
 a model, a prediction (row_key) or a characteristic. Plotly's own selection dimming is switched
@@ -62,14 +61,6 @@ def _reference_line(fig: go.Figure, value: float, text: str, axis: str = "x") ->
         fig.add_hline(y=value, line=dict(color=GREY, dash="dash", width=1.5))
         fig.add_annotation(x=1.0, xref="paper", y=value, text=text, showarrow=False, xanchor="right",
                            yanchor="bottom", font=dict(size=11, color=GREY))
-
-
-def _label_points(fig: go.Figure, x: pd.Series, y: pd.Series, names: pd.Series, offsets=((40, -30), (-40, 30))) -> None:
-    """Name a few points directly on the chart (embedded annotation), with a thin leader line."""
-    for i, (xi, yi, name) in enumerate(zip(x, y, names)):
-        ax, ay = offsets[i % len(offsets)]
-        fig.add_annotation(x=xi, y=yi, text=name, showarrow=True, arrowhead=0, arrowwidth=1, arrowcolor=GREY,
-                           ax=ax, ay=ay, font=dict(size=11, color=INK), bgcolor="rgba(255,255,255,0.8)")
 
 
 def _ring(fig: go.Figure, x: float, y: float) -> None:
@@ -189,10 +180,6 @@ def parity(points: pd.DataFrame, selected_key: str | None, group_keys: set | Non
                              hoverinfo="skip"))
     _points(fig, points, points.measured_log_s, points.predicted_log_s, group_keys,
             "%{customdata[1]}<br>measured %{x:.2f} · predicted %{y:.2f}<extra></extra>", color=points.abs_error)
-    pool = points[points.row_key.isin(group_keys)] if group_keys is not None else points
-    worst = pool.nlargest(3, "abs_error").drop_duplicates("record_id")
-    _label_points(fig, worst.measured_log_s, worst.predicted_log_s, worst.compound_id.str.strip(),
-                  offsets=[(-60, -25) if e > 0 else (60, 25) for e in worst.error])
     if selected_key is not None and (points.row_key == selected_key).any():
         row = points[points.row_key == selected_key].iloc[0]
         _ring(fig, row.measured_log_s, row.predicted_log_s)
@@ -227,7 +214,7 @@ def quadrant_shares(gnn_error: pd.Series, esol_error: pd.Series, tolerance: floa
 
 
 def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | None, noise: float,
-              by_split: bool = False, notes: list[tuple[float, float, str]] = ()) -> go.Figure:
+              by_split: bool = False) -> go.Figure:
     """Signed error against measured log S, with the mean error per 1-log-unit bin as the trend
     (with by_split: one trend per split type, random solid, scaffold dashed).
     Above zero: predicted too soluble. The grey band is the typical measurement noise."""
@@ -251,12 +238,6 @@ def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | 
     if selected_key is not None and (points.row_key == selected_key).any():
         row = points[points.row_key == selected_key].iloc[0]
         _ring(fig, row.measured_log_s, row.error)
-    middle = (lo + hi) / 2
-    for x, y, text in notes:  # embedded annotation: the mean bias at either end of the range, label pulled inward
-        fig.add_annotation(x=x, y=y, text=text, showarrow=True, arrowhead=2, arrowsize=1, arrowwidth=1.5,
-                           arrowcolor=TREND, ax=50 if x < middle else -50, ay=-45 if y > 0 else 45,
-                           font=dict(size=12, color=INK),
-                           bgcolor="rgba(255,255,255,0.85)", bordercolor=TREND, borderpad=3)
     fig.add_annotation(x=0.99, y=0.99, xref="paper", yref="paper", text="↑ predicted too soluble", showarrow=False,
                        xanchor="right", yanchor="top", font=dict(size=11, color=GREY))
     fig.add_annotation(x=0.99, y=0.01, xref="paper", yref="paper", text="↓ predicted too insoluble",
@@ -460,32 +441,3 @@ def hard_for_all(matrix: pd.DataFrame, names: list[str], row_keys: list[str], se
     return fig
 
 
-
-
-def lookalikes(pairs: pd.DataFrame, jump: float, selected_key: str | None, group_keys: set | None) -> go.Figure:
-    """Each molecule against its closest training molecule: x = measured difference, y = predicted difference
-    (both relative to the look-alike's measured value). Diagonal: the model reproduces the difference.
-    Shaded corners: wrong direction. Pairs whose measured difference is below `jump` are faded."""
-    limit = float(max(pairs.measured_jump.abs().max(), pairs.predicted_jump.abs().max())) + 0.4
-    fig = go.Figure()
-    for x0, x1, y0, y1 in ((0, limit, -limit, 0), (-limit, 0, 0, limit)):
-        fig.add_shape(type="rect", x0=x0, x1=x1, y0=y0, y1=y1, fillcolor="rgba(214,69,61,0.07)", line_width=0)
-    fig.add_shape(type="rect", x0=-jump, x1=jump, y0=-limit, y1=limit, fillcolor="rgba(156,156,156,0.10)",
-                  line_width=0)
-    fig.add_trace(go.Scatter(x=[-limit, limit], y=[-limit, limit], mode="lines", hoverinfo="skip",
-                             line=dict(color=GREY, dash="dash", width=1)))
-    cliff_keys = set(pairs.row_key[pairs.measured_jump.abs() >= jump])
-    keys = cliff_keys if group_keys is None else cliff_keys & group_keys
-    _points(fig, pairs, pairs.measured_jump, pairs.predicted_jump, keys,
-            "%{customdata[1]}<br>really %{x:+.2f} vs its look-alike · predicted %{y:+.2f}<extra></extra>")
-    if selected_key is not None and (pairs.row_key == selected_key).any():
-        row = pairs[pairs.row_key == selected_key].iloc[0]
-        _ring(fig, row.measured_jump, row.predicted_jump)
-    fig.add_annotation(x=0.99, y=0.02, xref="paper", yref="paper", text="wrong direction", showarrow=False,
-                       xanchor="right", yanchor="bottom", font=dict(size=11, color=GREY))
-    fig.add_annotation(x=0.01, y=0.98, xref="paper", yref="paper", text="wrong direction", showarrow=False,
-                       xanchor="left", yanchor="top", font=dict(size=11, color=GREY))
-    fig.update_xaxes(title_text="Measured: more soluble than its look-alike by (log S)", range=[-limit, limit])
-    fig.update_yaxes(title_text="Predicted: more soluble by (log S)", range=[-limit, limit], showgrid=True,
-                     gridcolor=GRID)
-    return _layout(fig, 430)

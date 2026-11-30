@@ -335,19 +335,19 @@ def settings_explored(settings: pd.DataFrame, chosen: dict[str, str], labels: di
     order = settings[settings.config_id.isin(chosen.values())].sort_values("score", ascending=False).model.tolist()
     fig = go.Figure()
     for model in order:
-        part = settings[settings.model == model]
+        part = settings[(settings.model == model) & (settings.config_id != chosen[model])]
         jitter = np.random.default_rng(len(model)).uniform(-0.18, 0.18, len(part))
-        y = order.index(model) + jitter
-        picked = part.config_id == chosen[model]
         fig.add_trace(go.Scatter(
-            x=part.score[~picked], y=y[~picked.to_numpy()], mode="markers",
+            x=part.score, y=order.index(model) + jitter, mode="markers",
             marker=dict(size=8, color=GREY, opacity=0.55, line=dict(color="white", width=1)),
-            text=part.params[~picked], hovertemplate=labels[model] + f" · {metric} %{{x:.3f}}<br>%{{text}}<extra></extra>"))
-        best = part[picked]
-        fig.add_trace(go.Scatter(
-            x=best.score, y=[order.index(model)], mode="markers",
-            marker=dict(size=13, color=BLUE, line=dict(color="white", width=2)), text=best.params,
-            hovertemplate=labels[model] + f" · chosen · {metric} %{{x:.3f}}<br>%{{text}}<extra></extra>"))
+            text=part.params, hovertemplate=labels[model] + f" · {metric} %{{x:.3f}}<br>%{{text}}<extra></extra>"))
+    # The chosen settings last, in one trace, so they are always drawn on top of the grey dots.
+    best = settings[settings.config_id == settings.model.map(chosen)].set_index("model").loc[order]
+    fig.add_trace(go.Scatter(
+        x=best.score, y=list(range(len(order))), mode="markers",
+        marker=dict(size=13, color=BLUE, line=dict(color="white", width=2)), text=best.params,
+        customdata=[labels[m] for m in order],
+        hovertemplate="%{customdata} · chosen · " + metric + " %{x:.3f}<br>%{text}<extra></extra>"))
     fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), ticktext=[labels[m] for m in order],
                      range=[-0.6, len(order) - 0.4])
     fig.update_xaxes(title_text=axis_title)

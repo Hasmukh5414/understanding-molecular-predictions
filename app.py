@@ -290,10 +290,38 @@ if bundle["settings"] is not None:
             st.markdown("The chosen setting of every model is also the best one here.")
         else:
             worst = max(off, key=off.get)
-            st.markdown(f"**The chosen setting is not always the best here:** it ranks first for "
-                        f"{len(rank) - len(off)} of {len(rank)} models; for {MODEL_LABELS[worst]} it ranks "
-                        f"{off[worst]} of {int((scores.model == worst).sum())}. Settings were chosen on both split "
-                        "types and all seeds together.")
+            text = (f"**The chosen setting is not always the best here:** it ranks first for "
+                    f"{len(rank) - len(off)} of {len(rank)} models; for {MODEL_LABELS[worst]} it ranks "
+                    f"{off[worst]} of {int((scores.model == worst).sum())}. Settings were chosen on both split "
+                    "types and all seeds together")
+            if len(split_types) == 1:
+                # Do the settings that win on this split also win on the other one, and are the gaps real?
+                other = "scaffold" if split_types[0] == "random" else "random"
+                all_runs = bundle["settings"][bundle["settings"].seed.isin(seeds)]
+                on_other = all_runs[all_runs.split_type == other].groupby("config_id")[f"validation_{metric.lower()}"].mean()
+                noise = (tried.groupby(["model", "config_id"])[f"validation_{metric.lower()}"].std()
+                         if len(seeds) > 1 else None)
+                losers, gaps, spreads = 0, [], []
+                for m in off:
+                    part = scores[scores.model == m]
+                    picked = part[part.config_id == chosen[m]].iloc[0]
+                    winner = part.loc[part.score.idxmin()]
+                    losers += bool(on_other[winner.config_id] > on_other[picked.config_id])
+                    gaps.append(picked.score - winner.score)
+                    if noise is not None:
+                        spreads.append(noise[(m, chosen[m])])
+                n = len(off)
+                count = lambda k: ("all" if k == n and n > 2 else "both" if k == n == 2 else f"{k} of {n}")
+                who = "it" if n == 1 else "them"
+                text += (f". Where another setting wins here, it is worse on the {other} split "
+                         f"({'yes' if losers == n == 1 else 'no' if n == 1 else count(losers) + ' cases'})")
+                if spreads:
+                    within = sum(g <= s for g, s in zip(gaps, spreads))
+                    text += (f", and {'the gap' if n == 1 else count(within) + ' gaps'} (largest {max(gaps):.3f}) "
+                             f"{'is' if n == 1 else 'are'} within one seed standard deviation")
+                    if losers == n and within == n:
+                        text += f" — a trade-off between the splits, not a better choice for {who}"
+            st.markdown(text + ".")
         runs_note = f"{n_runs} run{'s' if n_runs > 1 else ''}"
         st.plotly_chart(charts.settings_explored(scores, chosen, MODEL_LABELS,
                                                  f"Validation {metric} ({scope}, mean of {runs_note}) — lower is "

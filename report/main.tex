@@ -86,6 +86,27 @@ Model & Train & Val.\ RMSE & Val.\ MAE & Train & Val.\ RMSE & Val.\ MAE & Best e
 
 \textbf{Candidate for the shared setting.} We investigate \numBestModel{} because it had the best average validation RMSE across both split types. It led on random validation (\numBestRandom{}), and GAT led on scaffold validation (\numGatScaffoldTuned{} versus \numBestScaffold{} for AttentiveFP). GAT's shared recipe ranks third on random validation and first on scaffold validation. Small gaps between means warrant caution given the variability across the three repeats (Table~\ref{tab:results}).
 
+\textbf{Held-out test check.} Validation scores guided early stopping, learning-rate reduction and the choice of settings, so they are optimistic. After the settings were fixed, we scored each selected recipe once on the test partitions of its six runs (113 molecules each) and scored both baselines on the same molecules (Table~\ref{tab:test}). Test RMSE was higher than validation RMSE for \numTestHigherThanVal{} of \numTestPairs{} model--split pairs, by at most \numTestGapMaxOther{} \logS{} apart from \numTestGapMaxPair{}. \numTestBestR{} had the lowest random test RMSE (\numTestBestValueR{}). \numTestBestS{} had the lowest scaffold test RMSE (\numTestBestValueS{}, versus \numTestCandidateS{} $\pm$ \numTestCandidateSdS{} for \numBestModel{}). \numTestBelowEsolS{} of \numTestModels{} models were below the ESOL equation on scaffold test (\numTestEsolS{}) and \numTestBelowEsolR{} on random test (\numTestEsolR{}). Scaffold test RMSE exceeded random test RMSE for \numTestScaffoldHarder{} models. Following the course guidance to select models on validation data, the test scores were not used to choose settings or the candidate.
+
+\textbf{One bond-free molecule.} \numWorstModel{}'s random test mean is driven by one prediction. On \numWorstRun{}, it predicted \numWorstMolecule{} at $\numWorstPredicted$ against a measured $\numWorstMeasured$. \numWorstMolecule{} is the only record with a single heavy atom and therefore no bonds, and this is the only run in which it is held out. Without it, that run's RMSE falls from \numWorstRunRmse{} to \numWorstRunRmseWithout{}. This single prediction is also why \numWorstModel{}'s random test mean is above the ESOL equation.
+
+\textbf{Split-specific settings.} Choosing a separate setting per split type, also on validation, would change the recipe for \numSensPairs{} model--split pairs. We scored those \numSensRuns{} runs on test as a sensitivity check. The split-specific setting was better in \numSensBetter{} pairs and worse in \numSensWorse{}, by at most \numSensMaxGain{} \logS{}. In \numSensWithinSd{} of the \numSensPairs{} pairs, the difference was smaller than one seed standard deviation. We therefore keep one setting per model, which also keeps the random--scaffold comparison within the same recipe.
+
+\begin{reportblock}{table}
+\centering\small
+\caption{Test results of the selected settings, computed once after selection, per split type: mean $\pm$ sd over three seeds (\logS). Val.\ repeats the validation RMSE of Table~\ref{tab:results}. Baselines are scored on the same test molecules.}\label{tab:test}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccc ccc}
+\toprule
+& \multicolumn{3}{c}{Random split} & \multicolumn{3}{c}{Scaffold split}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & Val.\ RMSE & Test RMSE & Test MAE & Val.\ RMSE & Test RMSE & Test MAE\\
+\midrule
+\tablerows{generated/table_test.tex}
+\bottomrule
+\end{tabular}
+\end{reportblock}
+
 \begin{reportblock}{figure}
 \centering
 \includegraphics[width=0.90\linewidth]{baseline_vs_tuned.pdf}
@@ -95,7 +116,7 @@ Model & Train & Val.\ RMSE & Val.\ MAE & Train & Val.\ RMSE & Val.\ MAE & Best e
 %======================================================================
 \clearpage
 \section{Dashboard design (Question 1)}\label{sec:design}
-\textbf{Compare before narrowing the scope.} Random and scaffold splits answer different questions about generalisation. The overview puts their scores side by side and shows the spread across seeds (Fig.~\ref{fig:overview}). RMSE emphasises large errors and MAE gives the average absolute error. The settings explorer shows the range of outcomes from the search and highlights the recipe used below. Choosing a seed reveals the training and validation curves and the epoch at which the checkpoint was kept.
+\textbf{Compare before narrowing the scope.} Random and scaffold splits answer different questions about generalisation. The overview puts their scores side by side and shows the spread across seeds (Fig.~\ref{fig:overview}). RMSE emphasises large errors and MAE gives the average absolute error. The settings explorer shows the range of outcomes from the search and highlights the recipe used below. Choosing a seed reveals the training and validation curves and the epoch at which the checkpoint was kept. Test predictions are hidden by default because the shared model is selected on validation data. They can be shown for the final check by setting \texttt{ESOL\_SHOW\_TEST=1}.
 
 \begin{reportblock}{figure}
 \centering
@@ -115,7 +136,7 @@ Model & Train & Val.\ RMSE & Val.\ MAE & Train & Val.\ RMSE & Val.\ MAE & Best e
 
 \clearpage
 \section{Performance patterns (Question 2)}\label{sec:patterns}
-We pool AttentiveFP's validation predictions within each split type. The \numPredR{} random predictions cover \numUniqueR{} distinct molecules, and the \numPredS{} scaffold predictions cover \numUniqueS{}. A molecule can be in validation for more than one seed.
+We pool AttentiveFP's validation predictions within each split type. The \numPredR{} random predictions cover \numUniqueR{} distinct molecules, and the \numPredS{} scaffold predictions cover \numUniqueS{}. A molecule can be in validation for more than one seed. This section and Section~\ref{sec:examples} use validation predictions, as in the dashboard's default view; Table~\ref{tab:test} reports the test check separately.
 
 \begin{reportblock}{figure}
 \centering
@@ -174,9 +195,9 @@ Molecule & Seed & Measured & Predicted & Error & Trained & ESOL & Off & Closest 
 
 \clearpage
 \section{Limitations and conclusion}\label{sec:conclusion}
-The same validation scores helped select settings and describe performance. Each run has its own test partition, and a molecule held out for one run can appear in another run's validation partition. An independent test of the selected recipes would require setting aside the test molecules before tuning. The dashboard patterns are descriptive. Groups can be small, characteristics are correlated, and structural similarity is based on one fingerprint representation. Some source records omit distinctions between stereoisomers. For example, mannitol and sorbitol share a SMILES string in this file even though their measured values differ by \numDuplicateMax{} \logS{}.
+The same validation scores helped select settings and describe performance, so the patterns in Sections~\ref{sec:patterns} and~\ref{sec:examples} may be optimistic for new molecules. Table~\ref{tab:test} gives the test scores of the selected recipes. The test check is not fully independent of selection. Each run has its own test partition, and \numOverlapMin--\numOverlapMax\% of a run's test molecules were validation molecules in another seed of the same split type, whose scores informed the choice of settings. A fully independent test would require setting aside one test set before tuning. The dashboard patterns are descriptive. Groups can be small, characteristics are correlated, and structural similarity is based on one fingerprint representation. Some source records omit distinctions between stereoisomers. For example, mannitol and sorbitol share a SMILES string in this file even though their measured values differ by \numDuplicateMax{} \logS{}.
 
-AttentiveFP is our candidate for the shared setting. Its validation advantage over the ESOL equation was larger on random splits, and its errors increased with molecular size and unfamiliarity. Inspecting the same prediction across architectures distinguishes shared errors from individual model failures and helps decide which cases merit further investigation.
+AttentiveFP is our candidate for the shared setting. Its validation advantage over the ESOL equation was larger on random splits, and its errors increased with molecular size and unfamiliarity. On test, it had the lowest random-split RMSE, and on scaffold splits it was behind \numTestBestS{} (\numTestCandidateS{} versus \numTestBestValueS{}) by less than its seed standard deviation (\numTestCandidateSdS{}). Inspecting the same prediction across architectures distinguishes shared errors from individual model failures and helps decide which cases merit further investigation.
 
 {\small
 \setlength{\bibsep}{2pt}

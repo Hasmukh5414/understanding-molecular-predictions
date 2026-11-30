@@ -8,8 +8,13 @@ Baselines need no training and are scored on exactly the same partitions:
   train_mean  predicts the training-set average for every molecule
   esol_equation  Delaney's ESOL equation values from the source CSV
 
-Usage:  python -m esol.results <experiment> [--with-test]
+  test_check.csv  (--test-check) one row per test-scored run and per baseline: validation and test
+               scores, whether the setting is the shared choice (lowest mean validation RMSE over both split
+               types) and whether it is the best setting on that split type's validation runs.
+
+Usage:  python -m esol.results <experiment> [--with-test | --test-check]
 --with-test adds test columns; it requires every run to have been scored by esol.evaluate.
+--test-check only writes test_check.csv from the runs that have been scored; selection stays on validation.
 """
 
 import argparse
@@ -107,11 +112,43 @@ def collect(experiment: str, with_test: bool = False) -> pd.DataFrame:
     return summary
 
 
+def test_check(experiment: str) -> pd.DataFrame:
+    """Test scores of the runs scored so far, labelled by how their setting was chosen (on validation only)."""
+    summary = pd.read_csv(RESULTS_DIR / experiment / "summary.csv")
+    models = summary[summary["config_id"] != "-"]
+    shared = set(models.sort_values("mean_validation_rmse").groupby("model").head(1).config_id)
+    per_split = {s: set(models.sort_values(f"{s}_validation_rmse_mean").groupby("model").head(1).config_id)
+                 for s in SPLIT_TYPES}
+    rows = []
+    for path in sorted((RUNS_DIR / experiment).glob("*/*/*/test_metrics.json")):
+        result = json.loads((path.parent / "metrics.json").read_text())
+        test = json.loads(path.read_text())
+        rows.append({k: result[k] for k in ("model", "config_id", "split_type", "seed")}
+                    | {"shared_setting": result["config_id"] in shared,
+                       "best_on_split": result["config_id"] in per_split[result["split_type"]],
+                       "validation_rmse": result["validation"]["rmse"], "validation_mae": result["validation"]["mae"],
+                       "test_rmse": test["test"]["rmse"], "test_mae": test["test"]["mae"], "test_molecules": test["records"]})
+    if not rows:
+        raise ValueError(f"No test-scored runs under {RUNS_DIR / experiment}; run esol.evaluate first.")
+    for row in baseline_rows(("validation", "test")):
+        rows.append({k: row[k] for k in ("model", "config_id", "split_type", "seed")}
+                    | {"shared_setting": False, "best_on_split": False,
+                       "validation_rmse": row["validation_rmse"], "validation_mae": row["validation_mae"],
+                       "test_rmse": row["test_rmse"], "test_mae": row["test_mae"], "test_molecules": np.nan})
+    table = pd.DataFrame(rows).sort_values(["model", "config_id", "split_type", "seed"]).reset_index(drop=True)
+    table.to_csv(RESULTS_DIR / experiment / "test_check.csv", index=False)
+    return table
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("experiment")
     parser.add_argument("--with-test", action="store_true")
+    parser.add_argument("--test-check", action="store_true")
     args = parser.parse_args()
+    if args.test_check:
+        print(test_check(args.experiment).round(3).to_string(index=False))
+        return
     print(collect(args.experiment, args.with_test).round(3).to_string(index=False))
 
 

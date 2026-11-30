@@ -56,13 +56,17 @@ python -m unittest discover -s tests
 python -m esol.splits                      # create / verify the frozen splits
 python -m esol.run configs/tuning.json     # train every model and setting of a plan
 python -m esol.results tuning              # leaderboards: results/tuning/runs.csv, summary.csv
+python -m esol.evaluate runs/tuning/<model>/<config_id>/<split_id> ...   # test scores, selected runs only
+python -m esol.results tuning --test-check # results/tuning/test_check.csv: every test-scored run + baselines
 python -m esol.export tuning               # dashboard data: results/tuning/dashboard-data/
 python -m streamlit run app.py             # explore
 python report/make_figures.py              # report numbers, tables, figures
 cd report && tectonic main.tex             # build the report PDF
 ```
 
-Experiments so far: `baseline` (each model once with default settings) and `tuning` (30 settings per model, the best chosen on mean validation RMSE over 3 random + 3 scaffold runs). The dashboard reads `results/final`, else `results/tuning`, else `results/baseline` — whichever has `dashboard-data/` first — or any folder given in the `ESOL_DASHBOARD_DATA` environment variable.
+Experiments so far: `baseline` (each model once with default settings) and `tuning` (30 settings per model, the best chosen on mean validation RMSE over 3 random + 3 scaffold runs). The dashboard reads `results/final`, else `results/tuning`, else `results/baseline` — whichever has `dashboard-data/` first — or any folder given in the `ESOL_DASHBOARD_DATA` environment variable. Test predictions are in the bundle but hidden
+unless `ESOL_SHOW_TEST=1` is set (`ESOL_SHOW_TEST=1 python -m streamlit run app.py`), because the shared model is
+selected on validation data.
 
 ## Where outputs go
 
@@ -102,7 +106,9 @@ Regenerate and verify with `python -m esol.splits`. The generator refuses to run
 
 1. Report RMSE and MAE in log S as mean ± standard deviation over seeds.
 2. Choose models and settings on validation scores only.
-3. Evaluate each split type's test partitions once, for the final models.
+3. Evaluate each split type's test partitions once, for the final models. Done for the `tuning` experiment
+   after the settings were fixed: the 42 selected runs, plus 21 runs of the best setting per split type as a
+   sensitivity check (`results/tuning/test_check.csv`). Test scores are not used to choose settings or models.
 4. Compare against two baselines: the training-set mean and the ESOL equation column.
 
 ## Dashboard

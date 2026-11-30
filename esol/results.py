@@ -11,6 +11,8 @@ Baselines need no training and are scored on exactly the same partitions:
   test_check.csv  (--test-check) one row per test-scored run and per baseline: validation and test
                scores, whether the setting is the shared choice (lowest mean validation RMSE over both split
                types) and whether it is the best setting on that split type's validation runs.
+  test_largest_error.json  (--test-check) the single largest test error among the shared settings, its
+               effect on that run's RMSE and the other models' predictions for the same molecule and run.
 
 Usage:  python -m esol.results <experiment> [--with-test | --test-check]
 --with-test adds test columns; it requires every run to have been scored by esol.evaluate.
@@ -137,7 +139,32 @@ def test_check(experiment: str) -> pd.DataFrame:
                        "test_rmse": row["test_rmse"], "test_mae": row["test_mae"], "test_molecules": np.nan})
     table = pd.DataFrame(rows).sort_values(["model", "config_id", "split_type", "seed"]).reset_index(drop=True)
     table.to_csv(RESULTS_DIR / experiment / "test_check.csv", index=False)
+    largest_error(experiment, table[table.shared_setting])
     return table
+
+
+def largest_error(experiment: str, shared: pd.DataFrame) -> dict:
+    """Summarise the largest single test error of the shared settings without publishing per-molecule test data."""
+    frames = []
+    for run in shared.itertuples():
+        folder = RUNS_DIR / experiment / run.model / run.config_id / split_id(run.split_type, run.seed)
+        frame = pd.read_csv(folder / "test_predictions.csv")
+        frames.append(frame.assign(model=run.model, split_type=run.split_type, seed=run.seed,
+                                   error=frame.predicted_log_s - frame.measured_log_s))
+    test = pd.concat(frames, ignore_index=True)
+    worst = test.loc[test.error.abs().idxmax()]
+    same_run = (test.split_type == worst.split_type) & (test.seed == worst.seed)
+    run_errors = test[same_run & (test.model == worst.model)]
+    others = test[same_run & (test.record_id == worst.record_id) & (test.model != worst.model)]
+    data = load_data().set_index("record_id")
+    summary = {"model": worst.model, "split_type": worst.split_type, "seed": int(worst.seed),
+               "record_id": int(worst.record_id), "compound": str(data.loc[worst.record_id, "compound_id"]).strip(),
+               "measured": float(worst.measured_log_s), "predicted": float(worst.predicted_log_s),
+               "run_rmse": float(np.sqrt(np.mean(run_errors.error ** 2))),
+               "run_rmse_without": float(np.sqrt(np.mean(run_errors.error[run_errors.record_id != worst.record_id] ** 2))),
+               "others_low": float(others.predicted_log_s.min()), "others_high": float(others.predicted_log_s.max())}
+    (RESULTS_DIR / experiment / "test_largest_error.json").write_text(json.dumps(summary, indent=2) + "\n")
+    return summary
 
 
 def main() -> None:

@@ -119,7 +119,7 @@ Model & Val.\ RMSE & Test RMSE & Test MAE & Val.\ RMSE & Test RMSE & Test MAE\\
 %======================================================================
 \clearpage
 \section{Dashboard design (Question 1)}\label{sec:design}
-\textbf{Compare before narrowing the scope.} Random and scaffold splits answer different questions about generalisation. The overview puts their scores side by side and shows the spread across seeds (Fig.~\ref{fig:overview}). RMSE emphasises large errors and MAE gives the average absolute error. The settings explorer shows the range of outcomes from the search and highlights the recipe used below. Choosing a seed reveals the training and validation curves and the epoch at which the checkpoint was kept. Test predictions are hidden by default because the shared model is selected on validation data, and can be switched on for the final check (\texttt{ESOL\_SHOW\_TEST=1}).
+\textbf{Compare before narrowing the scope.} Random and scaffold splits answer different questions about generalisation. The overview puts their scores side by side and shows the spread across seeds (Fig.~\ref{fig:overview}). RMSE emphasises large errors and MAE gives the average absolute error. The settings explorer shows the range of outcomes from the search and highlights the recipe used below. Choosing a seed reveals the training and validation curves and the epoch at which the checkpoint was kept. The dashboard shows training and validation predictions only, because the shared model is selected on validation data.
 
 \begin{reportblock}{figure}
 \centering

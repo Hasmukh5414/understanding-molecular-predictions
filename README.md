@@ -64,9 +64,9 @@ python report/make_figures.py              # report numbers, tables, figures
 cd report && tectonic main.tex             # build the report PDF
 ```
 
-Experiments so far: `baseline` (each model once with default settings) and `tuning` (30 settings per model, the best chosen on mean validation RMSE over 3 random + 3 scaffold runs). The dashboard reads `results/final`, else `results/tuning`, else `results/baseline` — whichever has `dashboard-data/` first — or any folder given in the `ESOL_DASHBOARD_DATA` environment variable. Test predictions are in the bundle but hidden
-unless `ESOL_SHOW_TEST=1` is set (`ESOL_SHOW_TEST=1 python -m streamlit run app.py`), because the shared model is
-selected on validation data.
+Experiments so far: `baseline` (each model once with default settings) and `tuning` (30 settings per model, the best chosen on mean validation RMSE over 3 random + 3 scaffold runs). The dashboard reads `results/final`, else `results/tuning`, else `results/baseline` — whichever has `dashboard-data/` first — or any folder given in the `ESOL_DASHBOARD_DATA` environment variable. The dashboard data contains training and
+validation predictions only; `python -m esol.export <experiment> --with-test` adds test partitions, which are kept out
+of the public bundle because the shared model is selected on validation data.
 
 ## Where outputs go
 

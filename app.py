@@ -23,12 +23,12 @@ import streamlit as st
 
 from dashboard import charts
 from dashboard.data import (CHARACTERISTICS, MEASUREMENT_NOISE, MODEL_LABELS, PARTITION_LABELS,
-                            SHORT_NAMES, characteristic_bins, data_folder, load_bundle, rmse, show_test)
+                            SHORT_NAMES, characteristic_bins, data_folder, load_bundle, rmse)
 from dashboard.molecule import structure_svg
 
 st.set_page_config(page_title="Understanding Molecular Predictions", layout="wide")
 
-bundle = load_bundle(str(data_folder()), show_test())
+bundle = load_bundle(str(data_folder()))
 molecules, predictions, runs = bundle["molecules"], bundle["predictions"], bundle["runs"]
 partitions = bundle["manifest"]["partitions"]
 models = list(bundle["manifest"]["models"])
@@ -153,9 +153,7 @@ with st.sidebar:
                                format_func=lambda s: "All" if s == "all" else str(s),
                                help="Every model was trained 3 times on 3 different random splits (seed k = "
                                     "split file k + training seed k). 'All' pools them; pick one to inspect a single run.")
-    st.caption(f"Data: `{bundle['manifest']['experiment']}` experiment · settings chosen on validation RMSE."
-               + (" Test scores shown (ESOL_SHOW_TEST=1): computed after the settings were fixed; do not use them "
-                  "to choose models." if "test" in partitions else ""))
+    st.caption(f"Data: `{bundle['manifest']['experiment']}` experiment · settings chosen on validation RMSE.")
 
 split_types = ["random", "scaffold"] if split_choice == "all" else [split_choice]
 seeds = [0, 1, 2] if seed_choice == "all" else [seed_choice]

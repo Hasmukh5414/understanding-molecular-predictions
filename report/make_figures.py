@@ -418,34 +418,28 @@ def test_numbers(order: list[str], predictions: pd.DataFrame, molecules: pd.Data
     out["SensMaxGain"] = f"{rows.gain.abs().max():.2f}"
     out["SensWithinSd"] = str(int((rows.gain.abs() < rows.sd).sum()))
 
-    # The largest single test error of a selected run, and how much it moves that run's RMSE.
-    test = predictions[predictions.partition == "test"].copy()
-    test["abs_error"] = test.error.abs()
-    worst = test.loc[test.abs_error.idxmax()]
-    run = test[(test.model == worst.model) & (test.split_type == worst.split_type) & (test.seed == worst.seed)]
-    out["WorstModel"] = LABELS[worst.model]
-    out["WorstMolecule"] = molecules.loc[worst.record_id, "compound_id"].strip()
-    out["WorstRun"] = f"{worst.split_type} seed {int(worst.seed)}"
-    out["WorstPredicted"] = f"{worst.predicted_log_s:.1f}"
-    out["WorstMeasured"] = f"{worst.measured_log_s:.2f}"
-    out["WorstRunRmse"] = f"{rmse(run.error):.2f}"
-    out["WorstRunRmseWithout"] = f"{rmse(run.error[run.record_id != worst.record_id]):.2f}"
-    out["WorstHeavyAtoms"] = str(int(molecules.loc[worst.record_id, "heavy_atoms"]))
-    same = test[(test.record_id == worst.record_id) & (test.split_type == worst.split_type)
-                & (test.seed == worst.seed) & (test.model != worst.model)].predicted_log_s
-    out["WorstOthersHigh"], out["WorstOthersLow"] = f"{same.max():.2f}", f"{same.min():.2f}"  # other models, same run
+    # The largest single test error of a selected run (results/tuning/test_largest_error.json, esol.results).
+    worst = json.loads((RESULTS / "tuning" / "test_largest_error.json").read_text())
+    out["WorstModel"] = LABELS[worst["model"]]
+    out["WorstMolecule"] = worst["compound"]
+    out["WorstRun"] = f"{worst['split_type']} seed {worst['seed']}"
+    out["WorstPredicted"] = f"{worst['predicted']:.1f}"
+    out["WorstMeasured"] = f"{worst['measured']:.2f}"
+    out["WorstRunRmse"] = f"{worst['run_rmse']:.2f}"
+    out["WorstRunRmseWithout"] = f"{worst['run_rmse_without']:.2f}"
+    out["WorstOthersHigh"], out["WorstOthersLow"] = f"{worst['others_high']:.2f}", f"{worst['others_low']:.2f}"
+    out["WorstHeavyAtoms"] = str(int(molecules.loc[worst["record_id"], "heavy_atoms"]))
     out["SingleAtomRecords"] = str(int((molecules.heavy_atoms == 1).sum()))
 
     # Test is not fully independent of selection: share of a run's test molecules that are validation molecules
     # in another seed of the same split type (those validation scores informed the choice of settings).
-    labels = predictions[predictions.model == order[0]].pivot_table(
-        index="record_id", columns=["split_type", "seed"], values="partition", aggfunc="first")
     shares = []
     for split in ("random", "scaffold"):
-        seeds = sorted(labels[split].columns)
-        for seed in seeds:
-            in_test = labels[split][seed] == "test"
-            elsewhere = (labels[split][[s for s in seeds if s != seed]] == "validation").any(axis=1)
+        labels = {seed: pd.read_csv(ROOT / "data" / "splits" / split / f"seed-{seed}.csv").set_index("record_id").split
+                  for seed in (0, 1, 2)}
+        for seed, own in labels.items():
+            in_test = own == "test"
+            elsewhere = pd.concat([labels[s] == "validation" for s in labels if s != seed], axis=1).any(axis=1)
             shares.append((in_test & elsewhere).sum() / in_test.sum())
     out["OverlapMin"], out["OverlapMax"] = f"{min(shares) * 100:.0f}", f"{max(shares) * 100:.0f}"
     return out

@@ -15,7 +15,8 @@ results/<experiment>/dashboard-data/
                    dropout on, during the epoch, so it reads slightly higher than a clean training RMSE
   manifest.json    source experiment, chosen settings, available partitions
 
-Test partitions are included only when every exported run has been scored by esol.evaluate.
+Test partitions are left out unless --with-test is given (and every exported run has been scored by
+esol.evaluate): the shared model is selected on validation data, and the bundle is public with the dashboard.
 Usage:  python -m esol.export <experiment>
 """
 
@@ -97,12 +98,15 @@ def chosen_configs(experiment: str) -> pd.DataFrame:
     return summary.sort_values("mean_validation_rmse").groupby("model", sort=False).head(1)
 
 
-def export(experiment: str) -> dict:
+def export(experiment: str, include_test: bool = False) -> dict:
     chosen = chosen_configs(experiment)
     data = load_data()
     run_dirs = {(m, s, k): RUNS_DIR / experiment / m / c / split_id(s, k)
                 for m, c in zip(chosen["model"], chosen["config_id"]) for s in SPLIT_TYPES for k in SEEDS}
-    with_test = all((d / "test_predictions.csv").exists() for d in run_dirs.values())
+    scored = all((d / "test_predictions.csv").exists() for d in run_dirs.values())
+    if include_test and not scored:
+        raise ValueError("--with-test needs every exported run scored by esol.evaluate first.")
+    with_test = include_test and scored
 
     neighbours = {(s, k): nearest_training_neighbours(data, load_split(s, k, data)["split"])
                   for s in SPLIT_TYPES for k in SEEDS}
@@ -153,7 +157,9 @@ def export(experiment: str) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("experiment")
-    manifest = export(parser.parse_args().experiment)
+    parser.add_argument("--with-test", action="store_true", help="also export test partitions (not for the public bundle)")
+    args = parser.parse_args()
+    manifest = export(args.experiment, include_test=args.with_test)
     print(json.dumps(manifest, indent=2))
 
 

@@ -1,0 +1,13 @@
+{
+  "model": "gcn",
+  "split_type": "random",
+  "seed": 1,
+  "record_id": 935,
+  "compound": "Methane",
+  "measured": -0.9,
+  "predicted": -15.199118,
+  "run_rmse": 1.4528293911211276,
+  "run_rmse_without": 0.5513443028244744,
+  "others_low": -4.131051,
+  "others_high": -0.90000963
+}

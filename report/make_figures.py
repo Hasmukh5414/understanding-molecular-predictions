@@ -399,6 +399,7 @@ def test_numbers(order: list[str], predictions: pd.DataFrame, molecules: pd.Data
     gap = stats.test - stats.val
     out["TestGapMin"], out["TestGapMax"] = f"{gap.min():.2f}", f"{gap.max():.2f}"
     out["TestGapMaxOther"] = f"{gap.drop(gap.idxmax()).max():.2f}"  # largest gap without the single worst pair
+    out["TestGapMedian"] = f"{gap.median():.2f}"
     out["TestGapMaxPair"] = f"{LABELS[gap.idxmax()[0]]} on {gap.idxmax()[1]}"
     out["TestHigherThanVal"] = str(int((gap > 0).sum()))
     out["TestPairs"] = str(len(gap))
@@ -430,6 +431,9 @@ def test_numbers(order: list[str], predictions: pd.DataFrame, molecules: pd.Data
     out["WorstRunRmse"] = f"{rmse(run.error):.2f}"
     out["WorstRunRmseWithout"] = f"{rmse(run.error[run.record_id != worst.record_id]):.2f}"
     out["WorstHeavyAtoms"] = str(int(molecules.loc[worst.record_id, "heavy_atoms"]))
+    same = test[(test.record_id == worst.record_id) & (test.split_type == worst.split_type)
+                & (test.seed == worst.seed) & (test.model != worst.model)].predicted_log_s
+    out["WorstOthersHigh"], out["WorstOthersLow"] = f"{same.max():.2f}", f"{same.min():.2f}"  # other models, same run
     out["SingleAtomRecords"] = str(int((molecules.heavy_atoms == 1).sum()))
 
     # Test is not fully independent of selection: share of a run's test molecules that are validation molecules

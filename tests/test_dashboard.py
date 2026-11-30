@@ -37,12 +37,13 @@ class DashboardTest(unittest.TestCase):
         self.assertTrue(any("seed sd" in m.value for m in app.markdown))
         {r.label: r for r in app.radio}["View"].set_value("GNN vs ESOL equation error").run()
         self.assertEqual([e.value for e in app.exception], [])
+        self.assertTrue(any("rediscovered the ESOL equation" in m.value for m in app.markdown))
 
     def test_selected_molecule_shows_every_model(self):
         app = self.run_app()
         next(b for b in app.button if b.label.startswith("Largest error")).click().run()
         self.assertEqual([e.value for e in app.exception], [])
-        self.assertIn("What the GNN learned vs the ESOL equation", [h.value for h in app.subheader])
+        self.assertNotIn("What the GNN learned vs the ESOL equation", [h.value for h in app.subheader])
 
 
 if __name__ == "__main__":

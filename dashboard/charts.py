@@ -12,8 +12,6 @@ Each chart type matches its question:
   settings_explored         strip                every setting tried per model, the chosen one highlighted
   setting_effects           small multiples      validation RMSE per value of each setting
   hard_for_all              heatmap              hardest predictions x models, signed error
-  esol_terms                dot plot             weight of the four ESOL-equation properties: measured, GNN, equation
-  beyond_esol               scatter              what the GNN adds beyond the four properties vs what they miss
 
 Every figure carries `customdata` so a click or a box/lasso selection can be turned back into
 a model, a prediction (row_key) or a characteristic. Plotly's own selection dimming is switched
@@ -429,46 +427,3 @@ def hard_for_all(matrix: pd.DataFrame, names: list[str], row_keys: list[str], se
     return fig
 
 
-
-def esol_terms(terms: pd.DataFrame) -> go.Figure:
-    """Weight of each ESOL-equation property: change in log S per one standard deviation of the property,
-    fitted (linear, all four together) to the measured values, to the GNN's predictions and to the equation.
-    terms: columns property, source, value, sd (sd over runs)."""
-    styles = {"Measured": (INK, "circle"), "GNN": (BLUE, "circle"), "ESOL equation": (GREY, "diamond")}
-    order = terms.drop_duplicates("property").property.tolist()[::-1]
-    fig = go.Figure()
-    for i, (source, (colour, symbol)) in enumerate(styles.items()):
-        part = terms[terms.source == source].set_index("property").loc[order]
-        fig.add_trace(go.Scatter(
-            x=part.value, y=[order.index(prop) + (1 - i) * 0.22 for prop in order], mode="markers", name=source,
-            error_x=dict(type="data", array=part.sd, color=colour, thickness=1.5, width=0),
-            marker=dict(size=11, color=colour, symbol=symbol, line=dict(color="white", width=1.5)),
-            text=order, hovertemplate=source + " · %{text}: %{x:+.2f} log S per sd<extra></extra>"))
-    fig.add_vline(x=0, line=dict(color=GREY, width=1))
-    fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), ticktext=order, range=[-0.6, len(order) - 0.4])
-    fig.update_xaxes(title_text="Change in log S per standard deviation of the property")
-    _layout(fig, 300)
-    fig.update_layout(showlegend=True, legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
-                      margin=dict(t=40))
-    return fig
-
-
-def beyond_esol(points: pd.DataFrame, selected_key: str | None, group_keys: set | None) -> go.Figure:
-    """x: the part of the GNN's prediction the four properties do not explain; y: the part of the measured value
-    they do not explain. Points along the diagonal: the GNN corrected the four-property picture the right way."""
-    limit = float(max(points.gnn_extra.abs().max(), points.measured_missed.abs().max())) + 0.3
-    fig = go.Figure()
-    fig.add_trace(go.Scatter(x=[-limit, limit], y=[-limit, limit], mode="lines", hoverinfo="skip",
-                             line=dict(color=GREY, dash="dash", width=1)))
-    fig.add_hline(y=0, line=dict(color=GREY, width=1))
-    fig.add_vline(x=0, line=dict(color=GREY, width=1))
-    _points(fig, points, points.gnn_extra, points.measured_missed, group_keys,
-            "%{customdata[1]}<br>GNN beyond the four properties %{x:+.2f}<br>"
-            "measured beyond them %{y:+.2f}<extra></extra>")
-    if selected_key is not None and (points.row_key == selected_key).any():
-        row = points[points.row_key == selected_key].iloc[0]
-        _ring(fig, row.gnn_extra, row.measured_missed)
-    fig.update_xaxes(title_text="GNN prediction beyond the four properties (log S)", range=[-limit, limit])
-    fig.update_yaxes(title_text="Measured value beyond the four properties", range=[-limit, limit], showgrid=True,
-                     gridcolor=GRID, scaleanchor="x")
-    return _layout(fig, 400)

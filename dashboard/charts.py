@@ -176,10 +176,6 @@ def error_vs_esol(points: pd.DataFrame, selected_key: str | None, group_keys: se
     fig.add_shape(type="rect", x0=-limit, x1=limit, y0=-0.5, y1=0.5, fillcolor="rgba(156,156,156,0.12)", line_width=0)
     _points(fig, points, esol_error, points.error, group_keys,
             "%{customdata[1]}<br>ESOL equation error %{x:+.2f} · GNN error %{y:+.2f}<extra></extra>")
-    for text, x, y in quadrant_labels(points.error, esol_error):
-        fig.add_annotation(x=x, y=y, xref="paper", yref="paper", text=text, showarrow=False, align="left",
-                           xanchor="left" if x < 0.5 else "right", yanchor="top" if y > 0.5 else "bottom",
-                           font=dict(size=11, color=INK), bgcolor="rgba(255,255,255,0.75)")
     if selected_key is not None and (points.row_key == selected_key).any():
         row = points[points.row_key == selected_key].iloc[0]
         _ring(fig, row.esol_prediction - row.measured_log_s, row.error)
@@ -194,13 +190,6 @@ def quadrant_shares(gnn_error: pd.Series, esol_error: pd.Series, tolerance: floa
     gnn_ok, esol_ok = gnn_error.abs() <= tolerance, esol_error.abs() <= tolerance
     return {"both right": float((gnn_ok & esol_ok).mean()), "only GNN right": float((gnn_ok & ~esol_ok).mean()),
             "only ESOL right": float((~gnn_ok & esol_ok).mean()), "both wrong": float((~gnn_ok & ~esol_ok).mean())}
-
-
-def quadrant_labels(gnn_error: pd.Series, esol_error: pd.Series) -> list[tuple[str, float, float]]:
-    """One summary box in a corner of the chart (paper coordinates); the bands themselves stay unlabelled."""
-    share = quadrant_shares(gnn_error, esol_error)
-    text = "<br>".join(f"{name}: <b>{value:.0%}</b>" for name, value in share.items())
-    return [("Within ±0.5 log S<br>" + text, 0.01, 0.99)]
 
 
 def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | None, noise: float,

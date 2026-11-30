@@ -367,8 +367,18 @@ with left:
     else:
         figure = charts.error_vs_esol(run, state.row_key, group_keys)
         share = charts.quadrant_shares(focus.error, focus.esol_prediction - focus.measured_log_s)
-        note = (f"Grey bands: within ±0.5 log S. Both wrong for {share['both wrong']:.0%} of predictions: when the "
-                "published equation fails too, the molecule itself is often unusual (or its measurement is).")
+        fixes, breaks = share["only GNN right"], share["only ESOL right"]
+        name = MODEL_LABELS[model]
+        lead = (f"{name} fixes the equation far more often than it breaks it" if fixes >= 1.5 * breaks
+                else f"{name} fixes the equation somewhat more often than it breaks it" if fixes >= 1.15 * breaks
+                else f"The equation beats {name} far more often than the reverse" if breaks >= 1.5 * fixes
+                else f"The equation beats {name} somewhat more often than the reverse" if breaks >= 1.15 * fixes
+                else f"{name} and the equation each win about equally often")
+        st.markdown(f"**{lead}{' in this group' if state.group else ''}:** only {MODEL_LABELS[model]} within "
+                    f"±0.5 log S for {fixes:.0%} of predictions, only the equation for {breaks:.0%}; both right "
+                    f"{share['both right']:.0%}, both wrong {share['both wrong']:.0%}.")
+        note = ("Grey bands: within ±0.5 log S. Outside both bands: both methods are wrong, so the molecule itself is "
+                "often unusual (or its measurement is).")
     st.plotly_chart(figure, key=chart_key("points"), on_select=lambda: on_scatter("points"),
                     selection_mode=("points", "box", "lasso"), width="stretch")
     st.caption(f"{len(run)} points. {note}")

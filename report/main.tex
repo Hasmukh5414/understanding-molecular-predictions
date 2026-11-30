@@ -1,0 +1,219 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{enumitem}
+\usepackage[section]{placeins} % figures stay in their own section
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\captionsetup{skip=4pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.92}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.85}\setcounter{topnumber}{3}\setcounter{bottomnumber}{2}\setcounter{totalnumber}{5}
+\graphicspath{{figures/}{screenshots/}}
+\input{generated/numbers.tex}
+\makeatletter\newcommand{\tablerows}[1]{\@@input #1 }\makeatother % plain input works inside tabular
+\newcommand{\logS}{$\log S$}
+
+\title{\vspace{-1.2cm}\textbf{Understanding Molecular Predictions}\\[0.2em]
+\large Task 1 report: where graph neural networks predict ESOL solubility well, and where they fail}
+\author{Hasmukh Sapariya \quad\textcolor{gray}{[matriculation number]}\\
+\small Master Project: Visualization and Artificial Intelligence, WS 26/27}
+\date{\vspace{-0.6em}\small November 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\begin{abstract}
+\noindent
+We trained seven graph neural network (GNN) architectures to predict aqueous solubility on the ESOL dataset, compared them on random and scaffold splits with three seeds each, and built an interactive dashboard that links overall performance to individual molecules. The selected model, \numBestModel, reaches a validation RMSE of \numBestRandom{} (random split) and \numBestScaffold{} (scaffold split) in \logS{} units, against \numEsolRandom{} and \numEsolScaffold{} for Delaney's ESOL equation. Its errors are close to the reported noise of literature solubility data, grow with molecular size and unfamiliarity, are largest for phosphorus-containing molecules, and are pulled toward the middle of the solubility range. Molecular examples show that the model is accurate when a similar training molecule has a similar solubility, and fails for unseen ring systems and for labels that no model can reproduce.
+\end{abstract}
+
+%======================================================================
+\section{Introduction}
+Aqueous solubility matters in drug development and environmental research, and predicting it from structure avoids costly experiments. GNNs represent a molecule as a graph of atoms and bonds and learn a prediction from it~\citep{gilmer2017mpnn}. A single accuracy number, however, does not show \emph{where} a model struggles. Task~1 therefore asks to (1) prepare the data and train a model while recording the split, model and settings, (2) build an interactive dashboard that explores errors across measured solubility and molecular characteristics and connects overall patterns to individual molecules, and (3) investigate accurate and inaccurate predictions. Sections~\ref{sec:data}--\ref{sec:settings} document the training and the exploration of settings; Sections~\ref{sec:design}--\ref{sec:examples} answer the three report questions. All numbers are \emph{validation} results: the test partitions are kept untouched for the shared model that is selected after Task~1.
+
+%======================================================================
+\section{Data, features and splits}\label{sec:data}
+\textbf{ESOL.} The dataset contains 1{,}128 molecules with measured solubility $\log S$ (mol/L), from $-11.6$ to $+1.6$~\citep{delaney2004esol}; it is a standard MoleculeNet regression benchmark~\citep{wu2018moleculenet}. The file also contains predictions of Delaney's linear ESOL equation (based on logP, molecular weight, rotatable bonds and aromatic proportion). We use it only as a reference. Because the equation was fitted on these molecules, it has a home advantage. \numDuplicateGroups{} structures appear twice; each pair is kept in one partition. Literature solubility values are noisy: independent measurements of the same compound typically disagree by 0.6--0.7 \logS{}~\citep{palmer2014quality}, although careful single-protocol data are far more reproducible~\citep{avdeef2019reproducibility}. ESOL is aggregated from the literature, so we treat $\approx$0.6 as the practical noise level.
+
+\textbf{Graphs.} With RDKit~\citep{rdkit}, each molecule becomes a graph with 45 atom features (element, degree, formal charge, hydrogens, hybridisation, chirality, aromaticity, ring membership, mass) and 14 bond features (type, conjugation, ring, stereo). All models receive identical inputs.
+
+\textbf{Splits.} We use two split types, each 80/10/10 (902/113/113 molecules) and each created with seeds 0, 1 and 2. \emph{Random} splits shuffle molecules. \emph{Scaffold} splits group molecules by their Bemis--Murcko ring system~\citep{bemis1996scaffold}, so validation and test contain only ring systems never seen in training, as in MoleculeNet~\citep{wu2018moleculenet} and~\citep{yang2019dmpnn}. Ring-free molecules form groups by their own structure, and groups larger than half a held-out partition (e.g.\ the 254 benzene derivatives) stay in training. Repeat $k$ uses split file $k$ and training seed $k$. Scaffold splits are measurably harder: the mean Tanimoto similarity (Morgan fingerprints~\citep{rogers2010ecfp}) between a validation molecule and its closest training molecule is \numSimMeanScaffold{} for scaffold and \numSimMeanRandom{} for random splits.
+
+%======================================================================
+\section{Models and training}\label{sec:models}
+We compare seven message-passing architectures implemented in PyTorch Geometric~\citep{fey2019pyg}: GCN~\citep{kipf2017gcn}, GraphSAGE~\citep{hamilton2017sage}, GAT~\citep{velickovic2018gat} and GATv2~\citep{brody2022gatv2} (both with bond features), GINE~\citep{xu2019gin,hu2020pretraining}, AttentiveFP~\citep{xiong2020attentivefp} and a directed message-passing network (D-MPNN)~\citep{yang2019dmpnn}. The first five share one frame (input embedding, residual message-passing layers with batch normalisation, a pooling readout, an MLP head); AttentiveFP uses its own attention readout. All runs use Adam~\citep{kingma2015adam} on the standardised target with MSE loss, halve the learning rate after 10 epochs without improvement, and stop after 40 epochs without improvement (at most 300). The checkpoint with the lowest validation RMSE is kept. Baselines are the training-set mean and the ESOL equation.
+
+\textbf{Search and selection.} After one baseline run per model with default settings, we sampled 30 distinct settings per model by random search~\citep{bergstra2012random} over layers, hidden size, dropout, learning rate, batch size, weight decay and the readout (pooling, attention heads or readout steps). Each setting was trained on all six split--seed pairs (1{,}260 runs). Per model, we selected the setting with the lowest mean validation RMSE over the six runs, so random and scaffold splits count equally (Table~\ref{tab:settings}). Every model is reported with the same metrics, splits and seeds. Code, splits, configurations and results are in the project repository and can be rerun with \texttt{python -m esol.run configs/tuning.json}.
+
+\begin{table}[!tb]
+\centering\small
+\caption{Selected settings per model (lowest mean validation RMSE over 3 random + 3 scaffold runs). LR = learning rate, WD = weight decay.}\label{tab:settings}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccccllr}
+\toprule
+Model & Layers & Hidden & Dropout & LR & Batch & WD & Readout & Extra & Params\\
+\midrule
+\tablerows{generated/table_settings.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Exploring settings and selecting a model}\label{sec:settings}
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{baseline_vs_tuned.pdf}
+\caption{Validation RMSE with default settings (open circles) and after tuning (blue, mean $\pm$ sd over three seeds). Models are ordered by mean validation RMSE over both split types.}\label{fig:tuned}
+\end{figure}
+
+\begin{table}[!tb]
+\centering\small
+\caption{Final validation results of the selected settings: mean $\pm$ sd over three seeds, in \logS{} units. Train = training RMSE of the kept checkpoint; best epoch = range over the six runs.}\label{tab:results}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccc ccc c}
+\toprule
+& \multicolumn{3}{c}{Random split} & \multicolumn{3}{c}{Scaffold split} & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & Train & Val.\ RMSE & Val.\ MAE & Train & Val.\ RMSE & Val.\ MAE & Best epoch\\
+\midrule
+\tablerows{generated/table_results.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{All GNNs clearly beat the baselines} (Table~\ref{tab:results}). On random splits, \numBestModel{} improves on the ESOL equation by \numGainRandom{} \logS{}; on scaffold splits by only \numGainScaffold{}, because every GNN loses about 0.1 on unseen ring systems while the descriptor-based equation does not.
+
+\textbf{Tuning helped modestly} (Fig.~\ref{fig:tuned}). Gains came mainly on scaffold splits, for D-MPNN (\numDmpnnScaffoldBase{}$\rightarrow$\numDmpnnScaffoldTuned{}), GINE (\numGineScaffoldBase{}$\rightarrow$\numGineScaffoldTuned{}) and GAT (\numGatScaffoldBase{}$\rightarrow$\numGatScaffoldTuned{}); AttentiveFP barely changed. Across all sampled settings, the \textbf{readout matters most} (Fig.~\ref{fig:tuning}a): max pooling is consistently worst (median \numPoolMax{}), while sum and mean pooling are best (\numPoolSum{}, \numPoolMean{}). This is plausible, because solubility depends on the whole molecule rather than its most extreme atom. A larger hidden size mostly helped; learning rate, dropout, batch size and weight decay showed no consistent effect. \textbf{AttentiveFP is by far the most robust}: over its 30 settings, its median is \numBestMedian{} and its worst \numBestWorst{}, while the other models have medians of \numOthersMedianLow--\numOthersMedianHigh{} and worst settings up to \numOthersWorst{} (Fig.~\ref{fig:tuning}b).
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{tuning_findings.pdf}
+\caption{What the 1{,}260 tuning runs show. (a) Median validation RMSE for each pooling type, per model (grey) and over models (blue). (b) Mean validation RMSE of all 30 settings per model; blue = selected setting.}\label{fig:tuning}
+\end{figure}
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.92\linewidth]{training.png}
+\caption{Dashboard, model block with seed 1 selected: training and validation RMSE per epoch for AttentiveFP. The kept checkpoint is the epoch with the lowest validation RMSE; training stopped 40 epochs later (shaded).}\label{fig:training}
+\end{figure}
+
+\textbf{Training behaved well} (Fig.~\ref{fig:training}). Best epochs lie between 34 and 144 for all models. Random runs keep improving for longer; scaffold runs plateau earlier with a wider gap between training and validation. The kept AttentiveFP checkpoints reach a training RMSE of \numTrainBest{} against \numValBest{} on validation (mean of six runs), so the model fits the data more closely than it generalises, as expected for 902 training molecules, without strong overfitting.
+
+\textbf{Selected model.} We investigate \numBestModel{} in the rest of the report: it is best on random splits, has by far the smallest seed variation there ($\pm$0.011), is the most robust to its settings, and on scaffold splits is statistically tied with the best (GAT, \numGatScaffoldTuned{} $\pm$ 0.074). It is our candidate for the shared checkpoint.
+
+%======================================================================
+\section{Dashboard design (Question 1)}\label{sec:design}
+\textbf{How the data shaped the design.} Four observations guided the dashboard. (i) Results form a cube of 7 models $\times$ 2 split types $\times$ 3 seeds, so the first view must compare models within each split and show the spread over seeds. (ii) Errors depend on the measured value itself, so errors must be shown against measured \logS{}, with their sign. (iii) There are many molecular characteristics and no single one explains everything, so they must be compared side by side on one scale. (iv) Insight only comes from concrete molecules, so every overall pattern must lead to a structure. The dashboard is a single Streamlit page that follows the visual information-seeking mantra (overview first, zoom and filter, then details on demand)~\citep{shneiderman1996eyes}, from top to bottom.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.78\linewidth]{overview.png}
+\caption{Dashboard, top of the page: model comparison (RMSE or MAE, mean $\pm$ sd over seeds, ESOL equation as dashed reference), the selected model's settings, and its overall accuracy with buttons that select the largest and smallest error.}\label{fig:overview}
+\end{figure}
+
+\textbf{What users can see and compare.} (1) \emph{Model comparison} (Fig.~\ref{fig:overview}): one dot per model and split type with its seed spread; clicking a model selects it for the whole page. (2) \emph{Overall accuracy}: RMSE, MAE and the share within $\pm$0.5 \logS{}, compared with the ESOL equation, plus largest and smallest error. (3) \emph{Predicted vs measured} and \emph{error across the solubility range} (Fig.~\ref{fig:quality}). (4) \emph{Error by molecular characteristics} (Fig.~\ref{fig:characteristics}): small multiples~\citep{tufte1990envisioning} of RMSE per group from low to high values for ten characteristics, all on one scale, plus functional groups. (5) \emph{Individual molecules} (Fig.~\ref{fig:molecule}): a table sorted by error and a detail view with the structure, the ESOL prediction, the same molecule in other runs and the closest training molecule. A sidebar chooses the judged molecules (validation by default, training as reference), the split type and the seed. Both default to \emph{All}, which pools the runs into the overall picture. Choosing one narrows every block and, for a single seed, adds the training curves (Fig.~\ref{fig:training}).
+
+\textbf{From overall performance to one molecule.} All blocks share three selections, a form of linked views and brushing~\citep{becker1987brushing}: the \emph{model}, one \emph{molecule} and one \emph{group} of molecules. Clicking a point, a table row or the largest-error button selects a molecule, which is then marked in every chart. Clicking a functional-group bar, or drawing a box or lasso on a scatter plot, makes those molecules the group: the accuracy numbers, charts and table then refer to the group. Encodings follow perceptual guidance~\citep{cleveland1984graphical,munzner2014vad}: quantities are shown by position on common scales; colour has fixed roles (blue for data, grey for references, orange only for the selected molecule, teal for trend lines); random and scaffold splits are distinguished by solid and dashed lines. Each block's heading names its topic, and a bold line states the current finding, which updates with the selection.
+
+\textbf{Alternatives we considered.} (a) \emph{One page per question}, as in several peer dashboards: easy to navigate, but it breaks the link between the model, the patterns and the molecules, which is the core of the task. (b) \emph{A single overview chart} of the characteristics, either a dumbbell chart (easiest vs.\ hardest group per characteristic) or a heatmap of RMSE per group. Both are compact, but they hide the \emph{shape} of each trend (rising, U-shaped or flat), and the heatmap encodes the values by colour, which is read less precisely than position~\citep{cleveland1984graphical}. We kept small multiples with a common scale, where the shape is visible at a glance and a flat line clearly signals ``no effect''. (c) A grid crossing two characteristics showed interactions but required more explanation than it added for a short investigation.
+
+%======================================================================
+\section{Performance patterns (Question 2)}\label{sec:patterns}
+Pooled over its six runs (\numPredictions{} validation predictions), \numBestModel{} has an RMSE of \numPooledRMSE{} and an MAE of \numPooledMAE{}; \numWithinHalf\% of predictions are within $\pm$0.5 \logS{}, \numOverOne{} miss by more than 1, and in \numBetterThanEsol\% of cases the GNN is closer to the measurement than the ESOL equation.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.88\linewidth]{quality.png}
+\caption{Dashboard: predicted vs measured \logS{} (left, colour = absolute error) and signed error along the measured range (right). Teal lines: mean error per \logS{} unit for random (solid) and scaffold (dashed) splits; grey band: $\pm$0.6 \logS{} measurement noise.}\label{fig:quality}
+\end{figure}
+
+\textbf{Along the measured solubility} (Fig.~\ref{fig:quality}). Predictions are pulled toward the middle of the range: very insoluble molecules ($\log S<-8$) are predicted too soluble by \numBiasLow{} on average, very soluble ones ($\log S>0$) too insoluble by \numBiasHigh{}. Both extremes are rare in ESOL (\numShareBelowSix\% of molecules below $-6$, \numShareAboveZero\% above 0), and the shrinkage also appears for training molecules, so it reflects the limited data at the extremes, not only unfamiliarity. Errors in the middle of the range mostly stay within the noise band.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.9\linewidth]{characteristics.png}
+\caption{Dashboard: RMSE per group (quartiles or counts, low $\rightarrow$ high) for ten characteristics, ordered by how much the error changes. Solid: random split; dashed: scaffold split; dotted: all molecules.}\label{fig:characteristics}
+\end{figure}
+
+\textbf{Along molecular characteristics} (Fig.~\ref{fig:characteristics}). \emph{Size} is the strongest factor: RMSE rises from \numHeavyLow{} for the smallest quarter (2--8 heavy atoms) to \numHeavyHigh{} for the largest (18--42), and similarly for molecular weight and rings (\numRingsNone{} without rings to \numRingsMany{} with three or more). \emph{Familiarity} matters as well: molecules whose closest training molecule is least similar have an RMSE of \numSimLow{}, against \numSimHigh{} for the most similar quarter, in line with the classic QSAR observation~\citep{sheridan2004similarity}. Polar surface area peaks in its third quarter (\numPsaPeak{}). logP is U-shaped, because very polar and very lipophilic molecules are the extremes of solubility. Halogens and rotatable bonds have almost no effect. The two characteristics are related: large molecules are also less often similar to a training molecule.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.8\linewidth]{groups.png}
+\caption{Dashboard: RMSE per functional group (left; a molecule counts in every group it contains) and the detail chart for the selected characteristic (right, heavy atoms; teal = RMSE per fifth of the molecules).}\label{fig:groups}
+\end{figure}
+
+\textbf{Functional groups} (Fig.~\ref{fig:groups}). Phosphorus-containing molecules (\numPCount{} predictions, mostly organophosphate pesticides) are the hardest group, with an RMSE of \numPWith{} against \numPWithout{} for all other molecules, followed by amides (\numAmideWith), sulfur (\numSulfurWith) and hydroxyl groups (\numHydroxylWith). The low error for nitriles rests on only \numNitrileCount{} predictions.
+
+\textbf{Split effect.} The dashed scaffold lines lie above the random ones in almost every panel. The gap is largest for mid-size molecules: at 9--12 heavy atoms, the RMSE is \numMidRandom{} on random and \numMidScaffold{} on scaffold splits. Small molecules are easy in both splits, while for larger ones an unseen ring system adds to an already high error.
+
+\textbf{Agreement between models.} The errors of the seven models are strongly correlated (mean pairwise correlation \numErrorCorr), and in \numAllFail{} predictions all seven miss by more than 1 \logS{}. Together with the overall RMSE being close to the noise level, this suggests that a large part of the remaining error lies in the molecules and their labels rather than in the choice of architecture.
+
+%======================================================================
+\section{Molecular examples (Question 3)}\label{sec:examples}
+We selected pairs of accurate and inaccurate predictions within the same chemical family, plus cases that illustrate the patterns above (Fig.~\ref{fig:examples}, Table~\ref{tab:examples}). Each was found in the dashboard by clicking a point, a functional-group bar or the largest-error button and then reading the molecule detail (Fig.~\ref{fig:molecule}).
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{examples.png}
+\caption{Investigated molecules (validation runs as in Table~\ref{tab:examples}). Blue: error within $\pm$0.5 \logS{}.}\label{fig:examples}
+\end{figure}
+
+\begin{table}[!tb]
+\centering\small
+\caption{Example molecules. Error = predicted $-$ measured (\logS{}); ESOL = error of the ESOL equation; models off = number of the seven models with $|\text{error}|>1$ in that run; last column: closest training molecule (similarity; its measured \logS).}\label{tab:examples}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrcl}
+\toprule
+Molecule & Run & Measured & Predicted & Error & ESOL & Models off & Closest training molecule\\
+\midrule
+\tablerows{generated/table_examples.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{A. Two very insoluble aromatic hydrocarbons.} Benzo(j)fluoranthene ($-8.00$) is predicted almost exactly ($-7.99$), while the equally insoluble benzo(b)fluorene ($-8.04$) is predicted far too soluble ($-6.25$), and all seven models miss it. Both are polycyclic aromatic hydrocarbons, but their closest training molecules differ: benzo(k)fluoranthene is just as insoluble ($-8.49$), whereas fluorene is much more soluble ($-5.00$). The model behaves like an interpolator between similar training molecules. When the nearest analogue is less extreme, the prediction is pulled toward the middle, which is the bias shown in Fig.~\ref{fig:quality}. The ESOL equation misses both by 2--3 \logS{}.
+
+\textbf{B. Organophosphates.} Coumaphos is predicted exactly ($-5.38$), whereas dialifor is off by $+1.79$ and vamidothion by $-1.86$ (Fig.~\ref{fig:molecule}). Within the hardest functional group, accuracy therefore varies widely, so the high group RMSE in Fig.~\ref{fig:groups} comes from a subset of these molecules. Dialifor also appears a second time in ESOL under the name dialifos with the identical value.
+
+\textbf{C. Large and unfamiliar.} The largest error belongs to norbormide (Fig.~\ref{fig:molecule}): measured $-3.93$, predicted $-6.84$ in a scaffold run. It has 39 heavy atoms and seven rings, and its closest training molecule (2-hydroxypyridine) has a similarity of only 0.19. When norbormide was a training molecule, the model fitted it well ($-4.45$), and the ESOL equation is almost right ($-0.31$). This is the size and familiarity pattern in its most extreme form: an unseen ring system plus a size at the edge of the data.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.76\linewidth]{molecule.png}
+\caption{Dashboard, individual molecules: predictions sorted by error (left) and the detail of the selected molecule, norbormide, with its structure, ESOL prediction, other runs and closest training molecule (right).}\label{fig:molecule}
+\end{figure}
+
+\textbf{D. A label that no model reproduces.} Coumatetralyl is measured at $-2.84$ but predicted at about $-4.6$ in every run, including runs where it was a training molecule. All seven GNNs and the ESOL equation ($-5.19$) agree with each other rather than with the label. Coumatetralyl is a 4-hydroxycoumarin, a weak acid like warfarin, so its measured solubility depends on pH. We could not verify the conditions of this ESOL entry, but the consistent disagreement marks it as a likely label issue rather than a model failure.
+
+\textbf{E. When similarity misleads.} 1-Octadecanol ($-8.40$, predicted $-6.93$) has a fingerprint similarity of 1.00 to 1-heptanol, because circular fingerprints of long chains saturate~\citep{rogers2010ecfp}. Its chain is, however, far longer than anything with comparable solubility in training. Similarity to training is therefore a useful but imperfect warning signal.
+
+\textbf{F. Identical graphs, different labels.} Mannitol ($0.06$) and sorbitol ($1.09$) are stereoisomers with the same graph in ESOL, which carries no stereochemistry, yet their labels differ by \numDuplicateMax{} \logS{}. No graph model can fit both, which illustrates the noise floor of the data.
+
+\textbf{How the examples relate to the patterns.} The accurate cases (benzo(j)fluoranthene, coumaphos, and others found in the dashboard such as aldrin and salicin) share a close training analogue with a similar solubility. The inaccurate ones combine the factors found in Section~\ref{sec:patterns}: extreme solubility (A), unfamiliar and large structures (C), the hardest functional group (B), or labels at the limit of the data (D, F).
+
+%======================================================================
+\section{Limitations and conclusion}\label{sec:conclusion}
+\textbf{Limitations.} All results are validation results; the settings were selected on these molecules, so the scores are slightly optimistic, and test scores will follow for the shared model. Each validation partition has only 113 molecules, so single runs vary considerably (e.g.\ $\pm$0.07 on scaffold splits); we therefore always report the mean over three seeds. Pooled views count a molecule once per run in which it was validated. Group differences are associations, not causes, and several characteristics are correlated (size, rings, molecular weight, similarity). The ESOL equation was fitted on ESOL itself, which flatters it as a reference.
+
+\textbf{Conclusion.} All seven GNNs predict ESOL solubility better than the ESOL equation, and \numBestModel{} is the most accurate and robust candidate (validation RMSE \numBestRandom{} random, \numBestScaffold{} scaffold). The dashboard shows where it works and where it fails: errors grow with molecular size and unfamiliarity, increase for unseen ring systems, are largest for organophosphates, and are pulled toward the middle of the solubility range. Molecular examples show that the model relies on similar training molecules and cannot overcome noisy or ambiguous labels. Remaining errors are close to the noise level of literature solubility data, so further gains are more likely to come from better data than from more tuning. For the explanation phase, the open questions are whether attributions reveal this reliance on training analogues, and whether explanations differ between the accurate and inaccurate members of the same family.
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+}
+\end{document}

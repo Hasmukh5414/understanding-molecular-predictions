@@ -61,8 +61,14 @@ def load_bundle(folder: str) -> dict:
     predictions["abs_error"] = predictions["error"].abs()
     runs = pd.read_csv(folder / "runs.csv")
     history = pd.read_csv(folder / "history.csv") if (folder / "history.csv").exists() else None
+    # Every setting tried in the experiment (results/<experiment>/summary.csv, next to the bundle), if present.
+    leaderboard = folder.parent / "summary.csv"
+    settings = None
+    if leaderboard.exists():
+        settings = pd.read_csv(leaderboard)
+        settings = settings[settings.config_id != "-"].reset_index(drop=True)
     return {"manifest": manifest, "molecules": molecules, "predictions": predictions, "runs": runs,
-            "history": history}
+            "history": history, "settings": settings}
 
 
 def characteristic_bins(values: pd.Series, kind: str) -> pd.Series:

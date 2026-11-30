@@ -96,6 +96,14 @@ def on_functional_group_click() -> None:
     state.nonce += 1
 
 
+def on_hard_click() -> None:
+    if points := selection("hard").get("points"):
+        data = points[0].get("customdata")
+        if isinstance(data, list):
+            state.row_key = str(data[0])
+    state.nonce += 1
+
+
 def on_table_select(table: pd.DataFrame) -> None:
     rows = selection("table").get("rows", [])
     if rows:
@@ -213,6 +221,72 @@ st.markdown(f"**{MODEL_LABELS[model]}:** {chips} · {first.parameter_count / 100
 st.caption(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
            "Click a model to investigate it below.")
 
+
+def ranking_note(summary: pd.DataFrame) -> str | None:
+    """How many models lie within one seed standard deviation of the best one, per split type."""
+    parts = []
+    for s in split_types:
+        part = summary[summary.split_type == s].sort_values("value_mean")
+        best = part.iloc[0]
+        close = part.iloc[1:][part.value_mean.iloc[1:] - best.value_mean
+                              <= np.maximum(part.value_sd.iloc[1:], best.value_sd)]
+        parts.append((s, best, len(close), len(part) - 1))
+    if not parts or all(best.value_sd == 0 for _, best, _, _ in parts):
+        return None
+    text = "; ".join(f"{s}: {n} of {total} models within one seed sd of {MODEL_LABELS[best.model]} "
+                     f"({best.value_mean:.2f} ± {best.value_sd:.2f})" for s, best, n, total in parts)
+    reliable = all(n <= total // 3 for _, _, n, total in parts)
+    lead = "The ranking holds across seeds" if reliable else "Most differences between models are within seed noise"
+    return f"**{lead}** — {text}."
+
+
+if seed_choice == "all" and (note := ranking_note(summary)):
+    st.markdown(note)
+
+
+def setting_effects(settings: pd.DataFrame) -> list[dict]:
+    """Median validation RMSE per value of each setting, over every model and setting that uses it."""
+    params = pd.json_normalize(settings.params.map(json.loads))
+    params["rmse"] = settings.mean_validation_rmse.to_numpy()
+    effects = []
+    for column in ["pooling", "num_layers", "hidden", "dropout", "lr", "weight_decay", "batch_size"]:
+        if column not in params:
+            continue
+        stats = params.dropna(subset=[column]).groupby(column).rmse
+        table = stats.agg(median="median", q1=lambda x: x.quantile(0.25), q3=lambda x: x.quantile(0.75),
+                          n="size")
+        effects.append({"key": column, "name": PARAM_LABELS.get(column, column),
+                        "values": [f"{v:g}" if isinstance(v, (int, float)) else str(v) for v in table.index],
+                        **{k: table[k].tolist() for k in ("median", "q1", "q3", "n")}})
+    return effects
+
+
+if bundle["settings"] is not None:
+    settings = bundle["settings"]
+    chosen = {m: v["config_id"] for m, v in bundle["manifest"]["models"].items()}
+    within = settings.groupby("model").mean_validation_rmse.agg(lambda x: x.max() - x.min())
+    best_per_model = settings.groupby("model").mean_validation_rmse.min()
+    with st.expander(f"Settings explored: {len(settings)} settings, {settings.groupby('model').size().max()} per model"):
+        st.markdown(f"**The setting matters more than the model:** within one model, settings differ by up to "
+                    f"{within.max():.2f} RMSE ({MODEL_LABELS[within.idxmax()]}); the best settings of the "
+                    f"{len(best_per_model)} models differ by only {best_per_model.max() - best_per_model.min():.2f}.")
+        st.plotly_chart(charts.settings_explored(settings, chosen, MODEL_LABELS), key=chart_key("settings"),
+                        width="stretch")
+        st.caption("Each dot is one setting, scored on mean validation RMSE over 3 random + 3 scaffold runs. "
+                   "Blue: the setting that was chosen and is shown everywhere else. Hover for the setting.")
+        effects = setting_effects(settings)
+        spans = sorted(effects, key=lambda e: max(e["median"]) - min(e["median"]), reverse=True)
+        strongest = spans[0]
+        worst_value = strongest["values"][int(np.argmax(strongest["median"]))]
+        st.markdown(f"**{strongest['name'].capitalize()} matters most: {worst_value} is worst** "
+                    f"(median {max(strongest['median']):.2f} vs {min(strongest['median']):.2f}); "
+                    f"{spans[-1]['name']} hardly matters "
+                    f"({max(spans[-1]['median']) - min(spans[-1]['median']):.2f} between its values).")
+        st.plotly_chart(charts.setting_effects(effects), key=chart_key("effects"), width="stretch")
+        st.caption("Each panel: median validation RMSE of all settings (all models) that use a value; bar = middle "
+                   "half of those settings; dark dot = clearly worst value (> 0.05 above the best). Settings were sampled together, so one panel "
+                   "does not hold the others fixed.")
+
 if bundle["history"] is not None and seed_choice != "all":
     # One run per split type: only when a single seed is chosen in the sidebar (Run details).
     curves = select_runs(bundle["history"][bundle["history"].model == model])
@@ -269,7 +343,9 @@ with left:
         note = "Grey band: within ±0.5 log S."
     else:
         figure = charts.error_vs_esol(run, state.row_key, group_keys)
-        note = "Outside both grey bands in the same direction: GNN and ESOL equation are both wrong the same way."
+        share = charts.quadrant_shares(focus.error, focus.esol_prediction - focus.measured_log_s)
+        note = (f"Grey bands: within ±0.5 log S. Both wrong for {share['both wrong']:.0%} of predictions: when the "
+                "published equation fails too, the molecule itself is unusual (or its measurement is).")
     st.plotly_chart(figure, key=chart_key("points"), on_select=lambda: on_scatter("points"),
                     selection_mode=("points", "box", "lasso"), width="stretch")
     st.caption(f"{len(run)} points. {note}")
@@ -280,6 +356,10 @@ with right:
         return f"log S {interval.left:g} to {interval.right:g} predicted {'too soluble' if mean > 0 else 'too insoluble'} ({mean:+.2f})"
     st.markdown(f"**{'Predictions are pulled toward the middle: ' if pulled else ''}"
                 f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}**")
+    n_low = int((molecules.measured_log_s <= by_bin.index[0].right).sum())
+    n_high = int((molecules.measured_log_s > by_bin.index[-1].left).sum())
+    st.markdown(f"Few examples at the ends: only {n_low} of {len(molecules)} molecules in the whole dataset have "
+                f"log S ≤ {by_bin.index[0].right:g}, and {n_high} have log S > {by_bin.index[-1].left:g}.")
     st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
                     key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
@@ -368,12 +448,19 @@ direction = "rises" if top.high_group == panels[0]["groups"].group.iloc[-1] else
 st.subheader("Error by molecular characteristics")
 st.markdown(f"**Error {direction} most with {top['name'].lower()}: RMSE {top.low:.2f} ({top.low_group}) → "
             f"{top.high:.2f} ({top.high_group})**")
+familiar = next((p for p in panels if p["key"] == "nearest_train_similarity"), None)
+if familiar is not None and familiar["key"] != top.key:
+    g = familiar["groups"]
+    line = (f"**Unfamiliar molecules are harder:** RMSE {g.rmse.iloc[0]:.2f} for the least similar quarter vs "
+            f"{g.rmse.iloc[-1]:.2f} for the most similar")
+    st.markdown(line + ".")
 st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
                 on_select=on_overview_click, selection_mode="points", width="stretch")
 st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
            "high values; flat line = hardly matters. Dotted: all molecules. Dot size: number of molecules. "
            + ("Solid line: random split, dashed line: scaffold split. " if both_splits else "") +
-           "Click a panel's line for its detail below.")
+           "Click a panel's line for its detail below. Molecular weight, heavy atoms, rings and polar surface "
+           "area largely measure the same thing, size: with size held fixed, their effects almost vanish.")
 fg_col, detail_col = st.columns(2)
 with fg_col:
     fg = characteristic_groups(run, "functional_groups")
@@ -383,6 +470,38 @@ with fg_col:
     show_functional_groups()
 with detail_col:
     show_detail(shown)
+
+# ---------- hard for every model ----------
+
+every = select_runs(predictions)
+if partition != "all":
+    every = every[every.partition == partition]
+every = every.assign(row_key=every.split_type + "|" + every.seed.astype(str) + "|" + every.record_id.astype(str))
+errors_by_model = every.pivot_table(index="row_key", columns="model", values="error")
+errors_by_model = errors_by_model.dropna()[[m for m in models if m in errors_by_model.columns]]
+if group_keys is not None:
+    errors_by_model = errors_by_model[errors_by_model.index.isin(group_keys)]
+LARGE = 1.0  # log S: well beyond the measurement noise
+failing = (errors_by_model.abs() > LARGE).sum(axis=1)
+n_models = errors_by_model.shape[1]
+if len(errors_by_model) and failing.any():
+    st.subheader("Hard for every model, or one model's mistake?")
+    most = int((failing >= n_models - 1).sum())
+    single = int((failing == 1).sum())
+    st.markdown(f"**{most} predictions are off by more than {LARGE:g} log S in at least {n_models - 1} of "
+                f"{n_models} models; {single} fail in only one model.** Dark rows are molecules every architecture "
+                "gets wrong; a single dark cell is one model's mistake.")
+    ranked = errors_by_model.assign(_n=failing, _mae=errors_by_model.abs().mean(axis=1))
+    ranked = ranked.sort_values(["_n", "_mae"], ascending=False).head(25)
+    keys = ranked.index.tolist()
+    info = run.set_index("row_key").reindex(keys)
+    names = [f"{c.strip()} · {lbl}" if pooled else c.strip() for c, lbl in zip(info.compound_id, info.run_label)]
+    matrix = ranked[errors_by_model.columns].rename(columns=MODEL_LABELS)
+    st.plotly_chart(charts.hard_for_all(matrix, names, keys, state.row_key, MODEL_LABELS[model]),
+                    key=chart_key("hard"), on_select=on_hard_click, selection_mode="points", width="stretch")
+    st.caption(f"The 25 predictions with the most models off by more than {LARGE:g} log S (then by mean error). "
+               "Red: predicted too soluble; blue: too insoluble. Blue frame: the model under investigation; "
+               "orange frame: the selected molecule. Click a cell to inspect the molecule.")
 
 # ---------- molecules ----------
 
@@ -424,6 +543,11 @@ with mol_col:
                     f"ESOL equation {r.esol_prediction:.2f} ({r.esol_prediction - r.measured_log_s:+.2f}) · "
                     f"MW {r.molecular_weight:.0f} · logP {r.logp:.1f} · rings {r.rings}  \n"
                     f"Functional groups: {groups_present}")
+        if (every.row_key == r.row_key).any():
+            same = every[every.row_key == r.row_key][["model", "error"]]
+            st.markdown(f"**Same prediction under all {len(same)} models** "
+                        f"({int((same.error.abs() > LARGE).sum())} off by more than {LARGE:g}):")
+            st.plotly_chart(charts.all_models(same, model, MODEL_LABELS), key=chart_key("strip"), width="stretch")
         others = run[(run.record_id == r.record_id) & (run.row_key != r.row_key)]
         if len(others):
             st.markdown("Same molecule in other runs: "

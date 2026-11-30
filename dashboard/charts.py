@@ -9,6 +9,10 @@ Each chart type matches its question:
   numeric_detail            scatter + trend      error against a continuous characteristic
   count_detail              box + points         error per count (rings, bonds...)
   functional_groups         horizontal bars      error per functional group, sorted
+  settings_explored         strip                every setting tried per model, the chosen one highlighted
+  setting_effects           small multiples      validation RMSE per value of each setting
+  hard_for_all              heatmap              hardest predictions x models, signed error
+  all_models                dot strip            one molecule's error under every model
 
 Every figure carries `customdata` so a click or a box/lasso selection can be turned back into
 a model, a prediction (row_key) or a characteristic. Plotly's own selection dimming is switched
@@ -27,6 +31,8 @@ INK = "#191919"
 SELECTED = "#f47230"  # orange: only ever the selected molecule (and its functional groups)
 TREND = "#00b894"  # teal: trend lines. Blue/orange/teal pass the palette validator (all pairs, light + dark)
 ERROR_SCALE = [[0, "#cce3fd"], [0.5, "#338ced"], [1, "#0e3d7e"]]  # one-hue sequential ramp
+# Diverging blue <-> red with a grey midpoint: signed error (blue = predicted too insoluble, red = too soluble)
+SIGNED_SCALE = [[0, "#0e3d7e"], [0.25, "#5fa3ee"], [0.5, "#efefef"], [0.75, "#f08a8a"], [1, "#a8191b"]]
 GRID = "rgba(128,128,128,0.15)"
 KEEP = dict(selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)))
 SPLIT_DASH = {"random": "solid", "scaffold": "dash"}  # split types are told apart by line style, not colour
@@ -171,6 +177,10 @@ def error_vs_esol(points: pd.DataFrame, selected_key: str | None, group_keys: se
     fig.add_shape(type="rect", x0=-limit, x1=limit, y0=-0.5, y1=0.5, fillcolor="rgba(156,156,156,0.12)", line_width=0)
     _points(fig, points, esol_error, points.error, group_keys,
             "%{customdata[1]}<br>ESOL equation error %{x:+.2f} · GNN error %{y:+.2f}<extra></extra>")
+    for text, x, y in quadrant_labels(points.error, esol_error):
+        fig.add_annotation(x=x, y=y, xref="paper", yref="paper", text=text, showarrow=False, align="left",
+                           xanchor="left" if x < 0.5 else "right", yanchor="top" if y > 0.5 else "bottom",
+                           font=dict(size=11, color=INK), bgcolor="rgba(255,255,255,0.75)")
     if selected_key is not None and (points.row_key == selected_key).any():
         row = points[points.row_key == selected_key].iloc[0]
         _ring(fig, row.esol_prediction - row.measured_log_s, row.error)
@@ -178,6 +188,20 @@ def error_vs_esol(points: pd.DataFrame, selected_key: str | None, group_keys: se
     fig.update_yaxes(title_text="GNN error (log S)", range=[-limit, limit], showgrid=True, gridcolor=GRID,
                      scaleanchor="x")
     return _layout(fig, 430)
+
+
+def quadrant_shares(gnn_error: pd.Series, esol_error: pd.Series, tolerance: float = 0.5) -> dict:
+    """Share of predictions where each method is within ±tolerance log S."""
+    gnn_ok, esol_ok = gnn_error.abs() <= tolerance, esol_error.abs() <= tolerance
+    return {"both right": float((gnn_ok & esol_ok).mean()), "only GNN right": float((gnn_ok & ~esol_ok).mean()),
+            "only ESOL right": float((~gnn_ok & esol_ok).mean()), "both wrong": float((~gnn_ok & ~esol_ok).mean())}
+
+
+def quadrant_labels(gnn_error: pd.Series, esol_error: pd.Series) -> list[tuple[str, float, float]]:
+    """One summary box in a corner of the chart (paper coordinates); the bands themselves stay unlabelled."""
+    share = quadrant_shares(gnn_error, esol_error)
+    text = "<br>".join(f"{name}: <b>{value:.0%}</b>" for name, value in share.items())
+    return [("Within ±0.5 log S<br>" + text, 0.01, 0.99)]
 
 
 def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | None, noise: float,
@@ -314,3 +338,112 @@ def characteristic_trends(panels: list[dict], selected: str, overall: float, col
     fig.update_yaxes(title_text="RMSE", col=1)
     fig.update_annotations(font_size=12)
     return _layout(fig, 230 * rows + 40)
+
+
+def settings_explored(settings: pd.DataFrame, chosen: dict[str, str], labels: dict[str, str]) -> go.Figure:
+    """Every setting tried, one row per model: x = mean validation RMSE over the six runs.
+    Grey dots: the other settings; blue: the chosen one. Rows sorted by the chosen setting."""
+    order = (settings[settings.config_id.isin(chosen.values())].sort_values("mean_validation_rmse",
+                                                                            ascending=False).model.tolist())
+    fig = go.Figure()
+    for model in order:
+        part = settings[settings.model == model]
+        jitter = np.random.default_rng(len(model)).uniform(-0.18, 0.18, len(part))
+        y = order.index(model) + jitter
+        picked = part.config_id == chosen[model]
+        fig.add_trace(go.Scatter(
+            x=part.mean_validation_rmse[~picked], y=y[~picked.to_numpy()], mode="markers",
+            marker=dict(size=8, color=GREY, opacity=0.55, line=dict(color="white", width=1)),
+            text=part.params[~picked], hovertemplate=labels[model] + " · RMSE %{x:.3f}<br>%{text}<extra></extra>"))
+        best = part[picked]
+        fig.add_trace(go.Scatter(
+            x=best.mean_validation_rmse, y=[order.index(model)], mode="markers",
+            marker=dict(size=13, color=BLUE, line=dict(color="white", width=2)), text=best.params,
+            hovertemplate=labels[model] + " · chosen · RMSE %{x:.3f}<br>%{text}<extra></extra>"))
+    fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), ticktext=[labels[m] for m in order],
+                     range=[-0.6, len(order) - 0.4])
+    fig.update_xaxes(title_text="Mean validation RMSE over 3 random + 3 scaffold runs (log S) — lower is better")
+    return _layout(fig, 40 * len(order) + 90)
+
+
+def setting_effects(effects: list[dict]) -> go.Figure:
+    """One panel per setting: median validation RMSE per value (dot) with the middle half of settings (bar).
+    effects: [{"name", "values": [str], "median": [float], "q1": [float], "q3": [float], "n": [int]}]"""
+    fig = make_subplots(rows=1, cols=len(effects), shared_yaxes=True, horizontal_spacing=0.03,
+                        subplot_titles=[e["name"] for e in effects])
+    for col, effect in enumerate(effects, 1):
+        x = list(range(len(effect["values"])))
+        median, q1, q3 = (np.array(effect[k]) for k in ("median", "q1", "q3"))
+        worst = int(np.argmax(median)) if median.max() - median.min() > 0.05 else -1  # only a clear worst value
+        fig.add_trace(go.Scatter(
+            x=x, y=median, mode="markers",
+            error_y=dict(type="data", symmetric=False, array=q3 - median, arrayminus=median - q1, color=GREY,
+                         thickness=1.5, width=0),
+            marker=dict(size=10, color=[BLUE if i != worst else INK for i in x], line=dict(color="white", width=2)),
+            text=effect["values"], meta=effect["n"],
+            hovertemplate=effect["name"] + " %{text}<br>median RMSE %{y:.3f} · %{meta} settings<extra></extra>"),
+            row=1, col=col)
+        fig.update_xaxes(tickmode="array", tickvals=x, ticktext=effect["values"], range=[-0.6, len(x) - 0.4],
+                         showgrid=False, tickfont=dict(size=10), row=1, col=col)
+    fig.update_yaxes(showgrid=True, gridcolor=GRID, tickfont=dict(size=10))
+    fig.update_yaxes(title_text="Validation RMSE", col=1)
+    fig.update_annotations(font_size=12)
+    return _layout(fig, 260)
+
+
+def hard_for_all(matrix: pd.DataFrame, names: list[str], row_keys: list[str], selected_key: str | None,
+                 selected_model: str) -> go.Figure:
+    """Rows: the hardest predictions; columns: models. Colour = signed error (diverging, grey = 0).
+    A row that is dark in every column is hard for every model; a single dark cell is one model's mistake."""
+    limit = 2.5
+    z = matrix.to_numpy()
+    text = np.vectorize(lambda v: f"{v:+.1f}")(z)
+    custom = np.array([[[key, name] for _ in matrix.columns] for key, name in zip(row_keys, names)])
+    fig = go.Figure(go.Heatmap(
+        z=z, x=list(matrix.columns), y=list(range(len(names))), zmin=-limit, zmax=limit, colorscale=SIGNED_SCALE,
+        text=text, texttemplate="%{text}", textfont=dict(size=10), xgap=2, ygap=2,
+        colorbar=dict(title=dict(text="error", side="right"), thickness=10, len=0.6,
+                      tickvals=[-2, -1, 0, 1, 2], ticktext=["−2 too insoluble", "−1", "0", "+1", "+2 too soluble"]),
+        hoverinfo="skip"))
+    # Heatmap cells do not send selections; an invisible marker on every cell carries hover and click.
+    xs, ys = np.meshgrid(np.arange(len(matrix.columns)), np.arange(len(names)))
+    fig.add_trace(go.Scatter(
+        x=np.array(matrix.columns)[xs.ravel()], y=ys.ravel(), mode="markers",
+        marker=dict(size=18, symbol="square", color="rgba(0,0,0,0)"), **KEEP,
+        customdata=custom.reshape(-1, 2), meta=z.ravel().tolist(),
+        hovertemplate="%{customdata[1]}<br>%{x}: error %{meta:+.2f}<extra>click to inspect</extra>"))
+    fig.update_yaxes(tickmode="array", tickvals=list(range(len(names))), ticktext=names, autorange="reversed",
+                     showgrid=False, tickfont=dict(size=11))
+    fig.update_xaxes(side="top", showgrid=False, tickfont=dict(size=11))
+    if selected_model in matrix.columns:
+        i = list(matrix.columns).index(selected_model)
+        fig.add_shape(type="rect", x0=i - 0.5, x1=i + 0.5, y0=-0.5, y1=len(names) - 0.5,
+                      line=dict(color=BLUE, width=2))
+    if selected_key in row_keys:
+        j = row_keys.index(selected_key)
+        fig.add_shape(type="rect", x0=-0.5, x1=len(matrix.columns) - 0.5, y0=j - 0.5, y1=j + 0.5,
+                      line=dict(color=SELECTED, width=2.5))
+    fig = _layout(fig, 24 * len(names) + 70)
+    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10))
+    return fig
+
+
+def all_models(errors: pd.DataFrame, selected_model: str, labels: dict[str, str]) -> go.Figure:
+    """One molecule, one dot per model: its error under every model. Grey band: within ±0.5 log S."""
+    errors = errors.sort_values("error")
+    limit = max(1.0, float(errors.error.abs().max()) + 0.3)
+    fig = go.Figure()
+    fig.add_shape(type="rect", x0=-0.5, x1=0.5, y0=-0.5, y1=len(errors) - 0.5, fillcolor="rgba(156,156,156,0.15)",
+                  line_width=0)
+    fig.add_vline(x=0, line=dict(color=GREY, width=1))
+    fig.add_trace(go.Scatter(
+        x=errors.error, y=[labels[m] for m in errors.model], mode="markers",
+        marker=dict(size=[12 if m == selected_model else 9 for m in errors.model],
+                    color=[BLUE if m == selected_model else GREY for m in errors.model],
+                    line=dict(color="white", width=1.5)),
+        hovertemplate="%{y}: error %{x:+.2f}<extra></extra>"))
+    fig.update_xaxes(range=[-limit, limit], title_text="Error (log S)", title_font=dict(size=11))
+    fig.update_yaxes(tickfont=dict(size=11))
+    fig = _layout(fig, 22 * len(errors) + 70)
+    fig.update_layout(margin=dict(l=10, r=10, t=10, b=10))
+    return fig

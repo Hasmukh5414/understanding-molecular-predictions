@@ -30,6 +30,20 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual([e.value for e in app.exception], [])
         self.assertTrue(any("seed 1" in m.value for m in app.markdown))
 
+    def test_insight_blocks(self):
+        app = self.run_app()
+        self.assertIn("Hard for every model, or one model's mistake?", [h.value for h in app.subheader])
+        self.assertTrue(any(e.label.startswith("Settings explored") for e in app.expander))
+        self.assertTrue(any("seed sd" in m.value for m in app.markdown))
+        {r.label: r for r in app.radio}["View"].set_value("GNN vs ESOL equation error").run()
+        self.assertEqual([e.value for e in app.exception], [])
+
+    def test_selected_molecule_shows_every_model(self):
+        app = self.run_app()
+        next(b for b in app.button if b.label.startswith("Largest error")).click().run()
+        self.assertEqual([e.value for e in app.exception], [])
+        self.assertTrue(any("under all 7 models" in m.value for m in app.markdown))
+
 
 if __name__ == "__main__":
     unittest.main()

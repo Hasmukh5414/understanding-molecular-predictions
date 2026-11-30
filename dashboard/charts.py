@@ -88,27 +88,48 @@ def _points(fig: go.Figure, frame: pd.DataFrame, x: pd.Series, y: pd.Series, gro
                                  unselected=dict(marker=dict(opacity=opacity)), hovertemplate=hover))
 
 
+def _row_bands(fig: go.Figure, n_rows: int, highlight: int | None = None) -> None:
+    """Light alternating bands behind the rows of a dot chart; the highlighted row (the model under
+    investigation) is tinted blue. Bands span the whole width, across subplots."""
+    for i in range(n_rows):
+        if i == highlight:
+            colour = "rgba(37,125,224,0.10)"
+        elif i % 2 == 0:
+            colour = "rgba(128,128,128,0.07)"
+        else:
+            continue
+        fig.add_shape(type="rect", xref="paper", yref="y", x0=0, x1=1, y0=i - 0.5, y1=i + 0.5, fillcolor=colour,
+                      line_width=0, layer="below")
+
+
 def model_comparison(summary: pd.DataFrame, selected: str, reference: dict[str, float],
-                     labels: dict[str, str], split_types: list[str], metric: str = "RMSE") -> go.Figure:
+                     labels: dict[str, str], split_types: list[str], metric: str = "RMSE",
+                     order: list[str] | None = None) -> go.Figure:
     """Dot + error bar (mean ± sd over the chosen seeds) per model, one panel per chosen split type.
-    summary has columns value_mean / value_sd for the chosen metric (RMSE or MAE)."""
-    order = summary[summary.split_type == split_types[0]].sort_values("value_mean", ascending=False)["model"].tolist()
+    summary has columns value_mean / value_sd for the chosen metric (RMSE or MAE).
+    order: models from top to bottom, kept fixed across selections (default: by the first split's mean)."""
+    if order is None:
+        order = summary[summary.split_type == split_types[0]].sort_values("value_mean")["model"].tolist()
+    order = [m for m in order if m in set(summary.model)][::-1]  # Plotly draws the first category at the bottom
     fig = make_subplots(rows=1, cols=len(split_types), shared_yaxes=True, horizontal_spacing=0.05,
                         subplot_titles=[SPLIT_TITLES[s] for s in split_types])
     for col, split_type in enumerate(split_types, 1):
         part = summary[summary.split_type == split_type].set_index("model").loc[order].reset_index()
         fig.add_trace(go.Scatter(
-            x=part["value_mean"], y=[labels[m] for m in part["model"]], mode="markers",
+            x=part["value_mean"], y=list(range(len(order))), mode="markers",
             error_x=dict(type="data", array=part["value_sd"], color=GREY, thickness=1.5, width=0),
             marker=dict(size=[14 if m == selected else 10 for m in part["model"]],
                         color=[BLUE if m == selected else GREY for m in part["model"]],
                         line=dict(color="white", width=2)),
-            customdata=part["model"], **KEEP,
-            hovertemplate="%{y}<br>" + metric + " %{x:.3f} ± %{error_x.array:.3f}<extra></extra>"), row=1, col=col)
+            customdata=part["model"], text=[labels[m] for m in part["model"]], **KEEP,
+            hovertemplate="%{text}<br>" + metric + " %{x:.3f} ± %{error_x.array:.3f}<extra></extra>"), row=1, col=col)
         fig.add_vline(x=reference[split_type], line=dict(color=GREY, dash="dash", width=1.5), row=1, col=col)
         fig.add_annotation(x=reference[split_type], y=-0.6, text="ESOL equation", showarrow=False,
                            xanchor="right", yanchor="middle", font=dict(size=11, color=GREY), row=1, col=col)
     fig.update_xaxes(title_text=f"{metric} (log S) — lower is better")
+    fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), range=[-0.6, len(order) - 0.4],
+                     ticktext=[f"<b>{labels[m]}</b>" if m == selected else labels[m] for m in order])
+    _row_bands(fig, len(order), order.index(selected) if selected in order else None)
     return _layout(fig, 300)
 
 
@@ -329,10 +350,13 @@ def characteristic_trends(panels: list[dict], selected: str, overall: float, col
 
 
 def settings_explored(settings: pd.DataFrame, chosen: dict[str, str], labels: dict[str, str], axis_title: str,
-                      metric: str = "RMSE") -> go.Figure:
+                      metric: str = "RMSE", order: list[str] | None = None, selected: str | None = None) -> go.Figure:
     """Every setting tried, one row per model: x = its score (column `score`) on the chosen runs.
-    Grey dots: the other settings; blue: the chosen one. Rows sorted by the chosen setting."""
-    order = settings[settings.config_id.isin(chosen.values())].sort_values("score", ascending=False).model.tolist()
+    Grey dots: the other settings; blue: the chosen one. order: models from top to bottom, kept fixed across
+    selections (default: by the chosen setting's score). selected: the model under investigation (tinted row)."""
+    if order is None:
+        order = settings[settings.config_id.isin(chosen.values())].sort_values("score").model.tolist()
+    order = [m for m in order if m in set(settings.model)][::-1]  # Plotly draws the first row at the bottom
     fig = go.Figure()
     for model in order:
         part = settings[(settings.model == model) & (settings.config_id != chosen[model])]
@@ -348,8 +372,9 @@ def settings_explored(settings: pd.DataFrame, chosen: dict[str, str], labels: di
         marker=dict(size=13, color=BLUE, line=dict(color="white", width=2)), text=best.params,
         customdata=[labels[m] for m in order],
         hovertemplate="%{customdata} · chosen · " + metric + " %{x:.3f}<br>%{text}<extra></extra>"))
-    fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), ticktext=[labels[m] for m in order],
-                     range=[-0.6, len(order) - 0.4])
+    fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), range=[-0.6, len(order) - 0.4],
+                     ticktext=[f"<b>{labels[m]}</b>" if m == selected else labels[m] for m in order])
+    _row_bands(fig, len(order), order.index(selected) if selected in order else None)
     fig.update_xaxes(title_text=axis_title)
     return _layout(fig, 40 * len(order) + 90)
 

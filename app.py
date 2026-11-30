@@ -35,6 +35,9 @@ models = list(bundle["manifest"]["models"])
 FG_COLUMNS = [c for c in molecules.columns if c.startswith("fg_") and molecules[c].any()]
 state = st.session_state
 
+# One fixed model order for every chart (best first): mean validation RMSE over all runs. It does not follow the
+# sidebar, so a model keeps its row when the split type or seed changes.
+MODEL_ORDER = (runs[runs.partition == "validation"].groupby("model").rmse.mean().sort_values().index.tolist())
 TRAINING_PATIENCE = 40  # early-stopping patience used in training (esol/train.py)
 PARAM_LABELS = {"hidden": "hidden size", "num_layers": "layers", "dropout": "dropout", "lr": "learning rate",
                 "batch_size": "batch size", "weight_decay": "weight decay", "pooling": "pooling",
@@ -206,7 +209,8 @@ for s in split_types:
                          & predictions.seed.isin(seeds) & (predictions.partition == comparison_partition)]
     judged = judged.merge(molecules[["record_id", "esol_prediction"]], on="record_id")
     reference[s] = float(np.mean([score(g.esol_prediction - g.measured_log_s) for _, g in judged.groupby("seed")]))
-st.plotly_chart(charts.model_comparison(summary, model, reference, MODEL_LABELS, split_types, metric),
+st.plotly_chart(charts.model_comparison(summary, model, reference, MODEL_LABELS, split_types, metric,
+                                         order=MODEL_ORDER),
                 key=chart_key("comparison"), on_select=on_model_click, selection_mode="points", width="stretch")
 
 model_runs = select_runs(runs[(runs.model == model) & (runs.partition == comparison_partition)])
@@ -219,7 +223,8 @@ epochs = (f"best epoch {first.best_epoch}" if len(model_runs) == 1 else
 spread = "mean ± sd over 3 seeds" if seed_choice == "all" else f"seed {seed_choice} only"
 st.markdown(f"**{MODEL_LABELS[model]}:** {chips} · {first.parameter_count / 1000:.0f}k parameters · {epochs}")
 st.caption(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
-           "Click a model to investigate it below.")
+           "Models keep the same order (best overall first) for every selection; blue row: the model under "
+           "investigation. Click a model to investigate it below.")
 
 
 def ranking_note(summary: pd.DataFrame) -> str | None:
@@ -325,7 +330,7 @@ if bundle["settings"] is not None:
         runs_note = f"{n_runs} run{'s' if n_runs > 1 else ''}"
         st.plotly_chart(charts.settings_explored(scores, chosen, MODEL_LABELS,
                                                  f"Validation {metric} ({scope}, mean of {runs_note}) — lower is "
-                                                 "better", metric),
+                                                 "better", metric, order=MODEL_ORDER, selected=model),
                         key=chart_key("settings"), width="stretch")
         st.caption(f"Each dot is one setting, scored on validation {metric} averaged over the {runs_note} chosen in "
                    "the sidebar. Blue: the setting that was chosen (on all six runs) and is shown everywhere else. "

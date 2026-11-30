@@ -98,15 +98,17 @@ class Page:
         self.full_height()
 
     def shot(self, name, start, end=None, whole_width=False, pad=12, column=False):
-        """Crop from the element whose text starts with `start` to the top of the one starting with `end`,
+        """Crop from the element whose text starts with `start` (or just below it with "after:<text>") to the top of the one starting with `end`,
         to the bottom of it with "bottom:<text>", or to the page end."""
         box = self.js(f"""(() => {{
             const find = t => [...document.querySelectorAll('h1,h2,h3,h4,p,div[data-testid="stMarkdownContainer"]')]
                                .find(e => e.innerText.trim().startsWith(t));
-            const first = find({json.dumps(start)});
+            const st = {json.dumps(start)};
+            const first = find(st.startsWith('after:') ? st.slice(6) : st);
             const main = ({json.dumps(column)} ? first.closest('[data-testid="stColumn"]')
                           : document.querySelector('[data-testid="stMainBlockContainer"]')).getBoundingClientRect();
-            const a = first.getBoundingClientRect();
+            const r0 = first.getBoundingClientRect();
+            const a = st.startsWith('after:') ? {{top: r0.bottom + 4}} : r0;
             const e = {json.dumps(end)};
             const b = !e ? document.querySelector('[data-testid="stMain"]').scrollHeight
                     : e.startsWith('bottom:') ? find(e.slice(7)).getBoundingClientRect().bottom + 8
@@ -130,33 +132,51 @@ class Page:
         self.chrome.terminate()
 
 
+def radio(group, label):
+    """JS returning the click point of option `label` in the radio group whose text starts with `group`."""
+    return ("(() => { const g = [...document.querySelectorAll('[data-testid=\"stRadio\"]')]"
+            f".find(e => e.innerText.startsWith({json.dumps(group)}));"
+            f" const l = [...g.querySelectorAll('label')].find(e => e.innerText.trim() === {json.dumps(label)});"
+            " const r = l.getBoundingClientRect(); return [r.left + 8, r.top + r.height / 2]; })()")
+
+
+LARGEST = ("(() => { const b = [...document.querySelectorAll('button')].find(e => e.innerText.includes('Largest error'));"
+           " const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+RUN_DETAILS = ("(() => { const s = [...document.querySelectorAll('summary')].find(e => e.innerText.includes('Run details'));"
+               " const r = s.getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; })()")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://localhost:8501/")
     url = parser.parse_args().url
     OUT.mkdir(parents=True, exist_ok=True)
 
-    page = Page(url)  # default view: AttentiveFP, both split types, all seeds, validation molecules
+    page = Page(url)  # default view: AttentiveFP, both split types side by side, all seeds, validation molecules
     try:
         page.collapse_sidebar()
-        page.shot("overview", "Model comparison", "Predicted vs measured solubility")
-        page.shot("quality", "Predicted vs measured solubility", "Error by molecular characteristics")
-        page.shot("characteristics", "Error by molecular characteristics", "Functional groups:")
-        page.shot("groups", "Functional groups:", "Individual molecules", column=True)
-        # select the largest error (norbormide) with the button, then show its detail
-        page.click("(() => { const b = [...document.querySelectorAll('button')].find(e => e.innerText.includes('Largest error'));"
-                   " const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
-        page.shot("molecule", "Individual molecules", "bottom:Closest training molecule")
+        page.shot("overview", "Model comparison", "bottom:RMSE on validation molecules")
+        page.shot("characteristics", "after:Error rises most", "Functional groups:")  # skip the pooled headline
     finally:
         page.close()
 
+    for split in ("Random", "Scaffold"):  # one split type at a time: all 3 seeds of that split
+        page = Page(url)
+        try:
+            page.click(radio("Split type", split))
+            page.collapse_sidebar()
+            page.shot(f"residuals_{split.lower()}", "Error across the solubility range", "bottom:Teal: mean error", column=True)
+            page.shot(f"groups_{split.lower()}", "Functional groups:", "Individual molecules", column=True)
+            if split == "Scaffold":  # largest scaffold error (norbormide) and its detail
+                page.click(LARGEST)
+                page.shot("molecule", "Individual molecules", "bottom:Closest training molecule")
+        finally:
+            page.close()
+
     page = Page(url)  # one run: seed 1, to show its training curves
     try:
-        page.click("(() => { const s = [...document.querySelectorAll('summary')].find(e => e.innerText.includes('Run details'));"
-                   " const r = s.getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; })()")
-        page.click("(() => { const g = [...document.querySelectorAll('[data-testid=\"stRadio\"]')].find(e => e.innerText.startsWith('Seed'));"
-                   " const l = [...g.querySelectorAll('label')].find(e => e.innerText.trim() === '1');"
-                   " const r = l.getBoundingClientRect(); return [r.left + 8, r.top + r.height / 2]; })()")
+        page.click(RUN_DETAILS)
+        page.click(radio("Seed", "1"))
         page.collapse_sidebar()
         page.shot("training", "Training of", "Overall accuracy")
     finally:

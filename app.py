@@ -62,13 +62,12 @@ def selection(name: str) -> dict:
 
 def on_model_click() -> None:
     if points := selection("comparison").get("points"):
-        state.model = state.model_select = points[0]["customdata"]
+        state.model = points[0]["customdata"]
         state.group = None
     state.nonce += 1
 
 
 def on_model_select() -> None:
-    state.model = state.model_select
     state.group = None
 
 
@@ -132,32 +131,38 @@ def group_members(frame: pd.DataFrame, group: dict) -> set:
 # ---------- sidebar: which runs and which molecules ----------
 
 partition_options = partitions[::-1] + ["all"]
-labels_for = {**PARTITION_LABELS, "all": "All molecules"}
+labels_for = {**PARTITION_LABELS, "all": "All"}
 with st.sidebar:
     st.header("Settings")
     default_partition = "test" if "test" in partitions else "validation"
-    partition = st.radio("Molecules", partition_options, index=partition_options.index(default_partition),
-                         format_func=labels_for.get,
-                         help="Judge the model on molecules it did not train on (test or validation). "
-                              "'All' also includes training molecules, which the model has already seen.")
-    split_choice = st.radio("Split type", ["all", "random", "scaffold"], horizontal=True,
-                            format_func=lambda s: "All" if s == "all" else s.capitalize(),
-                            help="Scaffold: validation and test molecules have ring cores never seen in training.")
-    if "model" not in state:
-        # The starting model is always the best on validation, never on test (selection stays on validation).
-        judged = runs[runs.partition == "validation"]
-        state.model = state.model_select = judged.groupby("model").rmse.mean().idxmin()
-    st.selectbox("Model", models, key="model_select", format_func=MODEL_LABELS.get, on_change=on_model_select)
+    # Every choice is a widget bound to the URL, so a link reopens exactly this view.
+    partition = st.segmented_control(
+        "Molecules", partition_options, default=default_partition, required=True, key="molecules",
+        bind="query-params", format_func=labels_for.get, width="stretch",
+        help="Judge the model on molecules it did not train on (validation). "
+             "'All' also includes training molecules, which the model has already seen.")
+    split_choice = st.segmented_control(
+        "Split type", ["all", "random", "scaffold"], default="all", required=True, key="split",
+        bind="query-params", format_func=lambda s: "All" if s == "all" else s.capitalize(), width="stretch",
+        help="Scaffold: validation molecules have ring cores never seen in training. "
+             "'All' shows both split types together (for overview only).")
+    if "model" in state:  # a model was clicked in the comparison chart: move the selectbox there
+        state.model_select = state.pop("model")
+    # The starting model is the best on validation, never on test (selection stays on validation).
+    best_model = runs[runs.partition == "validation"].groupby("model").rmse.mean().idxmin()
+    model = st.selectbox("Model", models, index=models.index(best_model), key="model_select", bind="query-params",
+                         format_func=MODEL_LABELS.get, on_change=on_model_select)
     with st.expander("Run details"):
-        seed_choice = st.radio("Seed", ["all", 0, 1, 2], horizontal=True,
-                               format_func=lambda s: "All" if s == "all" else str(s),
-                               help="Every model was trained 3 times on 3 different random splits (seed k = "
-                                    "split file k + training seed k). 'All' pools them; pick one to inspect a single run.")
+        seed_choice = st.segmented_control(
+            "Seed", ["all", "0", "1", "2"], default="all", required=True, key="seed", bind="query-params",
+            format_func=lambda s: "All" if s == "all" else s, width="stretch",
+            help="Every model was trained 3 times on 3 different random splits (seed k = split file k + training "
+                 "seed k). 'All' pools them; pick one to inspect a single run.")
+        seed_choice = seed_choice if seed_choice == "all" else int(seed_choice)
     st.caption(f"Data: `{bundle['manifest']['experiment']}` experiment · settings chosen on validation RMSE.")
 
 split_types = ["random", "scaffold"] if split_choice == "all" else [split_choice]
 seeds = [0, 1, 2] if seed_choice == "all" else [seed_choice]
-model = state.model
 
 
 def select_runs(frame: pd.DataFrame) -> pd.DataFrame:
@@ -178,26 +183,36 @@ group_keys = group_members(run, state.group) if state.group else None
 if group_keys is not None and not group_keys:
     state.group, group_keys = None, None  # the group has no predictions in this view
 focus = run[run.row_key.isin(group_keys)] if group_keys is not None else run
+if state.row_key is None and "molecule" in st.query_params and not state.get("url_read"):
+    state.row_key = st.query_params["molecule"]  # opened from a link
+state.url_read = True
 if state.row_key is not None and not (run.row_key == state.row_key).any():
     state.row_key = None
+if state.row_key is not None:
+    st.query_params["molecule"] = state.row_key
+elif "molecule" in st.query_params:
+    del st.query_params["molecule"]
 selected_row = run[run.row_key == state.row_key].iloc[0] if state.row_key is not None else None
 
 scope = (f"{'both split types' if split_choice == 'all' else split_choice + ' split'}, "
          f"{'all 3 seeds' if seed_choice == 'all' else f'seed {seed_choice}'}")
 st.title("Understanding Molecular Predictions")
-status = f"**{MODEL_LABELS[model]}** · {scope} · {labels_for[partition].lower()}"
-status += f" ({len(run)} predictions)" if pooled else f" ({len(run)} molecules)"
-if state.group:
-    status += f" · group **{state.group['label']}** ({len(focus)})"
-if selected_row is not None:
-    status += f" · molecule **{selected_row.compound_id.strip()}**"
-st.markdown(status)
+with st.container(horizontal=True, gap="small"):
+    st.badge(MODEL_LABELS[model], icon=":material/hub:", color="primary")
+    st.badge(scope, icon=":material/call_split:", color="gray")
+    st.badge(f"{labels_for[partition].lower()} · {len(run)} {'predictions' if pooled else 'molecules'}",
+             icon=":material/science:", color="gray")
+    if state.group:
+        st.badge(f"group: {state.group['label']} ({len(focus)})", icon=":material/filter_alt:", color="blue")
+    if selected_row is not None:
+        st.badge(f"molecule: {selected_row.compound_id.strip()}", icon=":material/target:", color="orange")
 
 # ---------- model comparison ----------
 
 st.subheader("Model comparison")
-metric = st.radio("Metric", ["RMSE", "MAE"], horizontal=True, label_visibility="collapsed",
-                  help="RMSE weighs large errors more; MAE is the average absolute error. Both in log S.")
+metric = st.segmented_control("Metric", ["RMSE", "MAE"], default="RMSE", required=True, key="metric",
+                              bind="query-params", label_visibility="collapsed",
+                              help="RMSE weighs large errors more; MAE is the average absolute error. Both in log S.")
 comparison_partition = partition if partition != "all" else default_partition
 part_runs = select_runs(runs[runs.partition == comparison_partition])
 summary = (part_runs.groupby(["model", "split_type"])[metric.lower()]
@@ -416,8 +431,9 @@ def four_property_summary(frame: pd.DataFrame) -> dict:
 left, right = st.columns(2)
 with left:
     st.subheader("Predicted vs measured solubility")
-    view = st.radio("View", ["Predicted vs measured", "GNN vs ESOL equation error"], horizontal=True,
-                    label_visibility="collapsed")
+    view = st.segmented_control("View", ["Predicted vs measured", "GNN vs ESOL equation error"],
+                                default="Predicted vs measured", required=True, key="view", bind="query-params",
+                                label_visibility="collapsed")
     if view == "Predicted vs measured":
         figure = charts.parity(run, state.row_key, group_keys)
         note = "Grey band: within ±0.5 log S."

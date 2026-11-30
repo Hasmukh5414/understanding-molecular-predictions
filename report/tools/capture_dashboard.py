@@ -160,11 +160,13 @@ class Page:
 
 
 def radio(group, label):
-    """JS returning the click point of option `label` in the radio group whose text starts with `group`."""
-    return ("(() => { const g = [...document.querySelectorAll('[data-testid=\"stRadio\"]')]"
-            f".find(e => e.innerText.startsWith({json.dumps(group)}));"
-            f" const l = [...g.querySelectorAll('label')].find(e => e.innerText.trim() === {json.dumps(label)});"
-            " const r = l.getBoundingClientRect(); return [r.left + 8, r.top + r.height / 2]; })()")
+    """JS returning the click point of option `label` in the control (button group or radio) labelled `group`."""
+    return ("(() => { const boxes = [...document.querySelectorAll('[data-testid=\"stElementContainer\"]')]"
+            f".filter(e => e.innerText.trim().startsWith({json.dumps(group)}));"
+            " const box = boxes[boxes.length - 1];"
+            f" const opt = [...box.querySelectorAll('button, label')].find(e => e.innerText.trim() === {json.dumps(label)});"
+            " opt.scrollIntoView({block: 'center'}); const r = opt.getBoundingClientRect();"
+            " return [r.left + r.width / 2, r.top + r.height / 2]; })()")
 
 
 LARGEST = ("(() => { const b = [...document.querySelectorAll('button')].find(e => e.innerText.includes('Largest error'));"

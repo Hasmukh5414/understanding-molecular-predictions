@@ -21,6 +21,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 OUT = Path(__file__).resolve().parents[1] / "screenshots"
 PORT = 9334
 WIDTH = 1000  # narrower than a desktop window so text is larger relative to the image
+OVERVIEW_WIDTH = 1350  # the overview keeps the sidebar open, so it needs a wider window
 SCALE = 3
 
 
@@ -128,6 +129,32 @@ class Page:
         (OUT / f"{name}.png").write_bytes(base64.b64decode(data))
         print("saved", name, [round(v) for v in box])
 
+    def shot_from_top(self, name, end, pad=12):
+        """Whole window width (sidebar included) from the top of the page to the bottom of the element whose text
+        starts with `end`."""
+        bottom = self.js(f"""(() => {{
+            const e = [...document.querySelectorAll('h1,h2,h3,h4,p,div[data-testid="stMarkdownContainer"]')]
+                      .find(e => e.innerText.trim().startsWith({json.dumps(end)}));
+            return e.getBoundingClientRect().bottom + window.scrollY; }})()""")
+        clip = {"x": 0, "y": 0, "width": WIDTH, "height": bottom + pad, "scale": 1}
+        data = self.call("Page.captureScreenshot", format="png", captureBeyondViewport=True, clip=clip)["data"]
+        (OUT / f"{name}.png").write_bytes(base64.b64decode(data))
+        print("saved", name, [WIDTH, round(bottom)])
+
+    def shot_chart(self, name, heading, pad=8):
+        """Only the first chart after the heading that starts with `heading` (no headline or caption text)."""
+        box = self.js(f"""(() => {{
+            const h = [...document.querySelectorAll('h1,h2,h3')].find(e => e.innerText.trim().startsWith({json.dumps(heading)}));
+            const chart = [...document.querySelectorAll('.js-plotly-plot')]
+                          .find(c => h.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+            const r = chart.getBoundingClientRect();
+            return [r.left, r.top + window.scrollY, r.width, r.height]; }})()""")
+        x, y, width, height = box
+        clip = {"x": x - pad, "y": y - pad, "width": width + 2 * pad, "height": height + 2 * pad, "scale": 1}
+        data = self.call("Page.captureScreenshot", format="png", captureBeyondViewport=True, clip=clip)["data"]
+        (OUT / f"{name}.png").write_bytes(base64.b64decode(data))
+        print("saved", name, [round(v) for v in box])
+
     def close(self):
         self.chrome.terminate()
 
@@ -152,10 +179,19 @@ def main() -> None:
     url = parser.parse_args().url
     OUT.mkdir(parents=True, exist_ok=True)
 
-    page = Page(url)  # default view: AttentiveFP, both split types side by side, all seeds, validation molecules
+    global WIDTH
+    WIDTH = OVERVIEW_WIDTH
+    page = Page(url)  # sidebar open, Scaffold split (the report shows one split type at a time), all seeds, validation
+    try:
+        page.click(radio("Split type", "Scaffold"))
+        page.full_height()
+        page.shot_from_top("overview", "RMSE on validation molecules")
+    finally:
+        page.close()
+    WIDTH = 1000
+    page = Page(url)
     try:
         page.collapse_sidebar()
-        page.shot("overview", "Model comparison", "bottom:RMSE on validation molecules")
         page.shot("characteristics", "after:Error rises most", "Functional groups:")  # skip the pooled headline
     finally:
         page.close()
@@ -170,6 +206,7 @@ def main() -> None:
             if split == "Scaffold":  # largest scaffold error (norbormide) and its detail
                 page.click(LARGEST)
                 page.shot("molecule", "Individual molecules", "bottom:Closest training molecule")
+                page.shot_chart("heatmap", "Hard for every model")
         finally:
             page.close()
 

@@ -121,23 +121,28 @@ Model & Val.\ RMSE & Test RMSE & Test MAE & Val.\ RMSE & Test RMSE & Test MAE\\
 \end{reportblock}
 
 %======================================================================
-\clearpage
 \section{Dashboard design (Question 1)}\label{sec:design}
-\textbf{Compare before narrowing the scope.} Random and scaffold splits answer different questions about generalisation. The overview puts their scores side by side and shows the spread across seeds (Fig.~\ref{fig:overview}). RMSE emphasises large errors and MAE gives the average absolute error. The settings explorer shows the range of outcomes from the search and highlights the recipe used below. Choosing a seed reveals the training and validation curves and the epoch at which the checkpoint was kept. The dashboard shows training and validation predictions only, because the shared model is selected on validation data.
+\textbf{Compare before narrowing the scope.} The sidebar sets which molecules are judged (validation by default), the split type, the model and, under \emph{Run details}, a single seed (Fig.~\ref{fig:overview}). Random and scaffold splits answer different questions about generalisation, so we investigate them one at a time. For the chosen split type, the overview shows every model's score with the spread across seeds. RMSE emphasises large errors and MAE gives the average absolute error. The settings explorer shows the range of outcomes from the search and highlights the recipe used below. Choosing a seed reveals the training and validation curves and the epoch at which the checkpoint was kept. The dashboard shows training and validation predictions only, because the shared model is selected on validation data.
 
 \begin{reportblock}{figure}
 \centering
-\includegraphics[width=0.65\linewidth]{overview.png}
-\caption{Dashboard overview. Each panel shows validation RMSE by model for one split type. Error bars show standard deviation across seeds. The dashed line marks the ESOL baseline.}\label{fig:overview}
+\includegraphics[width=0.78\linewidth]{overview.png}
+\caption{Dashboard with \emph{Scaffold} and \emph{Validation} selected. The overview shows validation RMSE by model; error bars show the standard deviation across seeds and the dashed line marks the ESOL equation. The blue row is the model under investigation.}\label{fig:overview}
 \end{reportblock}
 
-\textbf{Follow an error to a molecule.} With \emph{Scaffold}, \emph{Validation} and \emph{AttentiveFP} selected, inspect signed residuals to see where the model predicts too soluble or too insoluble. Switch to \emph{GNN vs ESOL equation error} to see which predictions each method gets within $\pm$0.5 \logS{}. Select a range in the characteristic view to narrow the records in the table, or select a prediction in the cross-model heatmap to inspect the structure, measured and predicted values, and the closest molecule in that run's training set (Fig.~\ref{fig:molecule}). The same controls support a separate investigation of random validation.
+\textbf{Follow an error to a molecule.} With \emph{Scaffold}, \emph{Validation} and \emph{AttentiveFP} selected, inspect signed residuals to see where the model predicts too soluble or too insoluble. Switch to \emph{GNN vs ESOL equation error} to see which predictions each method gets within $\pm$0.5 \logS{}. Select a range in the characteristic view to narrow the records in the table, or select a prediction in the cross-model heatmap (Fig.~\ref{fig:heatmap}) to inspect the structure, measured and predicted values, and the closest molecule in that run's training set (Fig.~\ref{fig:molecule}). The same controls support a separate investigation of random validation.
 
 \textbf{Design alternative.} Separate pages for model comparison, error patterns and molecules would make each view shorter. We chose one linked page because checking an explanation often requires moving back and forth. For example, after inspecting a molecule's structure, a reader can return to the heatmap to see whether its error was shared while retaining the same selection.
 
 \begin{reportblock}{figure}
 \centering
-\includegraphics[width=0.58\linewidth]{molecule.png}
+\includegraphics[width=0.6\linewidth]{heatmap.png}
+\caption{Cross-model heatmap on scaffold validation: the 25 predictions with the most models off by more than 1 \logS{}. Red means predicted too soluble and blue too insoluble. The blue frame marks AttentiveFP and the orange frame the selected prediction, norbormide, which all seven models missed.}\label{fig:heatmap}
+\end{reportblock}
+
+\begin{reportblock}{figure}
+\centering
+\includegraphics[width=0.55\linewidth]{molecule.png}
 \caption{Dashboard drill-down for norbormide on scaffold validation. Selecting the prediction shows its structure, measured and predicted values, error rank and closest training molecule.}\label{fig:molecule}
 \end{reportblock}
 
@@ -175,7 +180,7 @@ We pool AttentiveFP's validation predictions within each split type. The \numPre
 
 \clearpage
 \section{Molecular examples (Question 3)}\label{sec:examples}
-We selected cases with one split type active at a time. The heatmap separates predictions with large errors across architectures from those where the error is concentrated in one model. Absolute error exceeded 1 \logS{} for at least six of the seven models on \numMostFailR{} random and \numMostFailS{} scaffold prediction records. Exactly one model crossed that threshold on \numOneFailsR{} random and \numOneFailsS{} scaffold records. Table~\ref{tab:examples} identifies the validation run for each selected case.
+We selected cases with one split type active at a time. The heatmap (Fig.~\ref{fig:heatmap}) separates predictions with large errors across architectures from those where the error is concentrated in one model. Absolute error exceeded 1 \logS{} for at least six of the seven models on \numMostFailR{} random and \numMostFailS{} scaffold prediction records. Exactly one model crossed that threshold on \numOneFailsR{} random and \numOneFailsS{} scaffold records. Table~\ref{tab:examples} identifies the validation run for each selected case.
 
 \begin{reportblock}{table}
 \centering
@@ -200,7 +205,6 @@ Molecule & Seed & Measured & Predicted & Error & Trained & ESOL & Off & Closest 
 
 \textbf{Scaffold validation.} For 4-methoxypteridine, the prediction fell to $-2.25$ and nearest-neighbour similarity fell from 0.54 to 0.28. These runs also differ in seed and training composition. Benzo(j)fluoranthene was predicted within 0.01 \logS{} while the equation missed by 1.99. Its closest training neighbour, benzo(k)fluoranthene, had a similar measured solubility. On scaffold seed 1, norbormide was predicted too insoluble by 2.91 (Fig.~\ref{fig:molecule}). It has 39 heavy atoms and a closest-neighbour similarity of 0.19. All seven models missed by more than 1, while the equation was within 0.31. On that same run, phthalamide was predicted at $-1.42$ against a measured $-2.93$. Only AttentiveFP missed it by more than 1. The shared norbormide failure motivates checking the representation and training coverage. For phthalamide, the other models offer predictions to compare against AttentiveFP.
 
-\clearpage
 \section{Limitations and conclusion}\label{sec:conclusion}
 The same validation scores helped select settings and describe performance, so the patterns in Sections~\ref{sec:patterns} and~\ref{sec:examples} may be optimistic for new molecules; on test, RMSE rose by a median of \numTestGapMedian{} \logS{} (Section~\ref{sec:test}). The test check is not fully independent of selection. Each run has its own test partition, and \numOverlapMin--\numOverlapMax\% of a run's test molecules were validation molecules in another seed of the same split type, whose scores informed the choice of settings. A fully independent test would require setting aside one test set before tuning. The dashboard patterns are descriptive. Groups can be small, characteristics are correlated, and structural similarity is based on one fingerprint representation. Some source records omit distinctions between stereoisomers. For example, mannitol and sorbitol share a SMILES string in this file even though their measured values differ by \numDuplicateMax{} \logS{}.
 

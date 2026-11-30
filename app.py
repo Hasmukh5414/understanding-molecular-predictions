@@ -246,15 +246,15 @@ if seed_choice == "all" and (note := ranking_note(summary)):
     st.markdown(note)
 
 
-def setting_effects(settings: pd.DataFrame) -> list[dict]:
-    """Median validation RMSE per value of each setting, over every model and setting that uses it."""
-    params = pd.json_normalize(settings.params.map(json.loads))
-    params["rmse"] = settings.mean_validation_rmse.to_numpy()
+def setting_effects(scores: pd.DataFrame) -> list[dict]:
+    """Median score per value of each setting, over every model and setting that uses it."""
+    params = pd.json_normalize(scores.params.map(json.loads))
+    params["score"] = scores.score.to_numpy()
     effects = []
     for column in ["pooling", "num_layers", "hidden", "dropout", "lr", "weight_decay", "batch_size"]:
         if column not in params:
             continue
-        stats = params.dropna(subset=[column]).groupby(column).rmse
+        stats = params.dropna(subset=[column]).groupby(column).score
         table = stats.agg(median="median", q1=lambda x: x.quantile(0.25), q3=lambda x: x.quantile(0.75),
                           n="size")
         effects.append({"key": column, "name": PARAM_LABELS.get(column, column),
@@ -264,22 +264,43 @@ def setting_effects(settings: pd.DataFrame) -> list[dict]:
 
 
 if bundle["settings"] is not None:
-    settings = bundle["settings"]
+    # Follows the sidebar's split type and seed and the RMSE/MAE switch. Settings were only ever scored on
+    # validation molecules, so this section always shows validation scores.
+    tried = select_runs(bundle["settings"])
+    scores = (tried.groupby(["model", "config_id", "params"])[f"validation_{metric.lower()}"].mean()
+              .rename("score").reset_index())
     chosen = {m: v["config_id"] for m, v in bundle["manifest"]["models"].items()}
-    within = settings.groupby("model").mean_validation_rmse.agg(lambda x: x.max() - x.min())
-    best_per_model = settings.groupby("model").mean_validation_rmse.min()
-    with st.expander(f"Settings explored: {len(settings)} settings, {settings.groupby('model').size().max()} per model"):
+    within = scores.groupby("model").score.agg(lambda x: x.max() - x.min())
+    best_per_model = scores.groupby("model").score.min()
+    rank = {m: int((part.score < part.score[part.config_id == chosen[m]].iloc[0]).sum()) + 1
+            for m, part in scores.groupby("model") if (part.config_id == chosen[m]).any()}
+    n_runs = tried.groupby(["model", "config_id"]).size().max()
+    with st.expander(f"Settings explored: {len(scores)} settings, {scores.groupby('model').size().max()} per model "
+                     f"· validation {metric}, {scope}"):
         between = best_per_model.max() - best_per_model.min()
         lead = ("The setting matters more than the model" if within.median() > between
                 else "The model matters as much as its setting")
-        st.markdown(f"**{lead}:** within one model, settings differ by up to {within.max():.2f} RMSE "
+        st.markdown(f"**{lead}:** within one model, settings differ by up to {within.max():.2f} {metric} "
                     f"({MODEL_LABELS[within.idxmax()]}; median over models {within.median():.2f}); the best settings "
                     f"of the {len(best_per_model)} models differ by {between:.2f}.")
-        st.plotly_chart(charts.settings_explored(settings, chosen, MODEL_LABELS), key=chart_key("settings"),
-                        width="stretch")
-        st.caption("Each dot is one setting, scored on mean validation RMSE over 3 random + 3 scaffold runs. "
-                   "Blue: the setting that was chosen and is shown everywhere else. Hover for the setting.")
-        effects = setting_effects(settings)
+        off = {m: r for m, r in rank.items() if r > 1}
+        if not off:
+            st.markdown("The chosen setting of every model is also the best one here.")
+        else:
+            worst = max(off, key=off.get)
+            st.markdown(f"**The chosen setting is not always the best here:** it ranks first for "
+                        f"{len(rank) - len(off)} of {len(rank)} models; for {MODEL_LABELS[worst]} it ranks "
+                        f"{off[worst]} of {int((scores.model == worst).sum())}. Settings were chosen on both split "
+                        "types and all seeds together.")
+        runs_note = f"{n_runs} run{'s' if n_runs > 1 else ''}"
+        st.plotly_chart(charts.settings_explored(scores, chosen, MODEL_LABELS,
+                                                 f"Validation {metric} ({scope}, mean of {runs_note}) — lower is "
+                                                 "better", metric),
+                        key=chart_key("settings"), width="stretch")
+        st.caption(f"Each dot is one setting, scored on validation {metric} averaged over the {runs_note} chosen in "
+                   "the sidebar. Blue: the setting that was chosen (on all six runs) and is shown everywhere else. "
+                   "Hover for the setting.")
+        effects = setting_effects(scores)
         spans = sorted(effects, key=lambda e: max(e["median"]) - min(e["median"]), reverse=True)
         strongest = spans[0]
         worst_value = strongest["values"][int(np.argmax(strongest["median"]))]
@@ -289,10 +310,10 @@ if bundle["settings"] is not None:
                     f"(median {max(strongest['median']):.2f} vs {min(strongest['median']):.2f}); "
                     f"{weakest['name']} {'hardly matters' if weak_span < 0.02 else 'matters least'} "
                     f"({weak_span:.2f} between its values).")
-        st.plotly_chart(charts.setting_effects(effects), key=chart_key("effects"), width="stretch")
-        st.caption("Each panel: median validation RMSE of all settings (all models) that use a value; bar = middle "
-                   "half of those settings; dark dot = clearly worst value (> 0.05 above the best). Settings were sampled together, so one panel "
-                   "does not hold the others fixed.")
+        st.plotly_chart(charts.setting_effects(effects, metric), key=chart_key("effects"), width="stretch")
+        st.caption(f"Each panel: median validation {metric} of all settings (all models) that use a value; bar = "
+                   "middle half of those settings; dark dot = clearly worst value (> 0.05 above the best). Settings "
+                   "were sampled together, so one panel does not hold the others fixed.")
 
 if bundle["history"] is not None and seed_choice != "all":
     # One run per split type: only when a single seed is chosen in the sidebar (Run details).

@@ -61,8 +61,9 @@ def load_bundle(folder: str) -> dict:
     predictions["abs_error"] = predictions["error"].abs()
     runs = pd.read_csv(folder / "runs.csv")
     history = pd.read_csv(folder / "history.csv") if (folder / "history.csv").exists() else None
-    # Every setting tried in the experiment (results/<experiment>/summary.csv, next to the bundle), if present.
-    leaderboard = folder.parent / "summary.csv"
+    # Every run of every setting tried in the experiment (results/<experiment>/runs.csv, next to the bundle),
+    # if present: one row per model, setting, split type and seed, with validation scores.
+    leaderboard = folder.parent / "runs.csv"
     settings = None
     if leaderboard.exists():
         settings = pd.read_csv(leaderboard)

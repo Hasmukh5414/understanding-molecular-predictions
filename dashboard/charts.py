@@ -328,11 +328,11 @@ def characteristic_trends(panels: list[dict], selected: str, overall: float, col
     return _layout(fig, 230 * rows + 40)
 
 
-def settings_explored(settings: pd.DataFrame, chosen: dict[str, str], labels: dict[str, str]) -> go.Figure:
-    """Every setting tried, one row per model: x = mean validation RMSE over the six runs.
+def settings_explored(settings: pd.DataFrame, chosen: dict[str, str], labels: dict[str, str], axis_title: str,
+                      metric: str = "RMSE") -> go.Figure:
+    """Every setting tried, one row per model: x = its score (column `score`) on the chosen runs.
     Grey dots: the other settings; blue: the chosen one. Rows sorted by the chosen setting."""
-    order = (settings[settings.config_id.isin(chosen.values())].sort_values("mean_validation_rmse",
-                                                                            ascending=False).model.tolist())
+    order = settings[settings.config_id.isin(chosen.values())].sort_values("score", ascending=False).model.tolist()
     fig = go.Figure()
     for model in order:
         part = settings[settings.model == model]
@@ -340,22 +340,22 @@ def settings_explored(settings: pd.DataFrame, chosen: dict[str, str], labels: di
         y = order.index(model) + jitter
         picked = part.config_id == chosen[model]
         fig.add_trace(go.Scatter(
-            x=part.mean_validation_rmse[~picked], y=y[~picked.to_numpy()], mode="markers",
+            x=part.score[~picked], y=y[~picked.to_numpy()], mode="markers",
             marker=dict(size=8, color=GREY, opacity=0.55, line=dict(color="white", width=1)),
-            text=part.params[~picked], hovertemplate=labels[model] + " · RMSE %{x:.3f}<br>%{text}<extra></extra>"))
+            text=part.params[~picked], hovertemplate=labels[model] + f" · {metric} %{{x:.3f}}<br>%{{text}}<extra></extra>"))
         best = part[picked]
         fig.add_trace(go.Scatter(
-            x=best.mean_validation_rmse, y=[order.index(model)], mode="markers",
+            x=best.score, y=[order.index(model)], mode="markers",
             marker=dict(size=13, color=BLUE, line=dict(color="white", width=2)), text=best.params,
-            hovertemplate=labels[model] + " · chosen · RMSE %{x:.3f}<br>%{text}<extra></extra>"))
+            hovertemplate=labels[model] + f" · chosen · {metric} %{{x:.3f}}<br>%{{text}}<extra></extra>"))
     fig.update_yaxes(tickmode="array", tickvals=list(range(len(order))), ticktext=[labels[m] for m in order],
                      range=[-0.6, len(order) - 0.4])
-    fig.update_xaxes(title_text="Mean validation RMSE over 3 random + 3 scaffold runs (log S) — lower is better")
+    fig.update_xaxes(title_text=axis_title)
     return _layout(fig, 40 * len(order) + 90)
 
 
-def setting_effects(effects: list[dict]) -> go.Figure:
-    """One panel per setting: median validation RMSE per value (dot) with the middle half of settings (bar).
+def setting_effects(effects: list[dict], metric: str = "RMSE") -> go.Figure:
+    """One panel per setting: median validation score per value (dot) with the middle half of settings (bar).
     effects: [{"name", "values": [str], "median": [float], "q1": [float], "q3": [float], "n": [int]}]"""
     fig = make_subplots(rows=1, cols=len(effects), shared_yaxes=True, horizontal_spacing=0.03,
                         subplot_titles=[e["name"] for e in effects])
@@ -369,12 +369,12 @@ def setting_effects(effects: list[dict]) -> go.Figure:
                          thickness=1.5, width=0),
             marker=dict(size=10, color=[BLUE if i != worst else INK for i in x], line=dict(color="white", width=2)),
             text=effect["values"], meta=effect["n"],
-            hovertemplate=effect["name"] + " %{text}<br>median RMSE %{y:.3f} · %{meta} settings<extra></extra>"),
+            hovertemplate=effect["name"] + f" %{{text}}<br>median {metric} %{{y:.3f}} · %{{meta}} settings<extra></extra>"),
             row=1, col=col)
         fig.update_xaxes(tickmode="array", tickvals=x, ticktext=effect["values"], range=[-0.6, len(x) - 0.4],
                          showgrid=False, tickfont=dict(size=10), row=1, col=col)
     fig.update_yaxes(showgrid=True, gridcolor=GRID, tickfont=dict(size=10))
-    fig.update_yaxes(title_text="Validation RMSE", col=1)
+    fig.update_yaxes(title_text=f"Validation {metric}", col=1)
     fig.update_annotations(font_size=12)
     return _layout(fig, 260)
 

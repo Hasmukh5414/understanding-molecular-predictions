@@ -29,6 +29,8 @@ GREY = "#9c9c9c"
 INK = "#191919"
 SELECTED = "#f47230"  # orange: only ever the selected molecule (and its functional groups)
 TREND = "#00b894"  # teal: trend lines. Blue/orange/teal pass the palette validator (all pairs, light + dark)
+TREND_DARK = "#00936f"
+ESOL_LINE = "#c8884b"  # the ESOL equation's trend in the residual chart (dotted; split types use solid/dashed)  # the residual trend sits on dense blue dots, so it needs a bit more contrast
 ERROR_SCALE = [[0, "#cce3fd"], [0.5, "#338ced"], [1, "#0e3d7e"]]  # one-hue sequential ramp
 # Diverging blue <-> red with a grey midpoint: signed error (blue = predicted too insoluble, red = too soluble)
 SIGNED_SCALE = [[0, "#0e3d7e"], [0.25, "#5fa3ee"], [0.5, "#efefef"], [0.75, "#f08a8a"], [1, "#a8191b"]]
@@ -183,8 +185,9 @@ def parity(points: pd.DataFrame, selected_key: str | None, group_keys: set | Non
     if selected_key is not None and (points.row_key == selected_key).any():
         row = points[points.row_key == selected_key].iloc[0]
         _ring(fig, row.measured_log_s, row.predicted_log_s)
-    fig.update_xaxes(title_text="Measured log S", range=[lo, hi])
-    fig.update_yaxes(title_text="Predicted log S", range=[lo, hi], showgrid=True, gridcolor=GRID, scaleanchor="x")
+    fig.update_xaxes(title_text="Measured log S", range=[lo, hi], dtick=2)
+    fig.update_yaxes(title_text="Predicted log S", range=[lo, hi], showgrid=True, gridcolor=GRID, scaleanchor="x",
+                     dtick=2)
     return _layout(fig, 430)
 
 
@@ -217,22 +220,38 @@ def residuals(points: pd.DataFrame, selected_key: str | None, group_keys: set | 
               by_split: bool = False) -> go.Figure:
     """Signed error against measured log S, with the mean error per 1-log-unit bin as the trend
     (with by_split: one trend per split type, random solid, scaffold dashed).
-    Above zero: predicted too soluble. The grey band is the typical measurement noise."""
+    Above zero: predicted too soluble. The grey band is the typical measurement noise.
+    The dotted orange line is the ESOL equation's mean error on the same molecules, for comparison."""
     lo, hi = float(points.measured_log_s.min()) - 0.3, float(points.measured_log_s.max()) + 0.3
     fig = go.Figure()
     fig.add_shape(type="rect", x0=lo, x1=hi, y0=-noise, y1=noise, fillcolor="rgba(156,156,156,0.15)", line_width=0)
     fig.add_hline(y=0, line=dict(color=GREY, width=1))
     _points(fig, points, points.measured_log_s, points.error, group_keys,
             "%{customdata[1]}<br>measured %{x:.2f} · error %{y:+.2f}<extra></extra>")
-    bins = pd.cut(points.measured_log_s, np.arange(np.floor(lo), np.ceil(hi) + 1, 1.0))
+    edges = np.arange(np.floor(lo), np.ceil(hi) + 1, 1.0)
+    bins = pd.cut(points.measured_log_s, edges)
+    # The ESOL equation on the same molecules: one dotted line, labelled at its right end.
+    esol_error = points.esol_prediction - points.measured_log_s
+    esol = esol_error.groupby(bins, observed=True).agg(["mean", "size"]).assign(
+        x=points.measured_log_s.groupby(bins, observed=True).median())
+    esol = esol[esol["size"] >= 5]
+    fig.add_trace(go.Scatter(x=esol.x, y=esol["mean"], mode="lines", line=dict(color=ESOL_LINE, width=2.5, dash="dot"),
+                             customdata=esol["size"],
+                             hovertemplate="ESOL equation: mean error %{y:+.2f} (n=%{customdata})<extra></extra>"))
+    if len(esol):
+        fig.add_annotation(x=esol.x.iloc[-1], y=esol["mean"].iloc[-1], text="ESOL equation", showarrow=False,
+                           xanchor="right", yanchor="top", yshift=-6, font=dict(size=11, color=ESOL_LINE))
     lines = [(s, points.split_type == s) for s in SPLIT_DASH] if by_split else [("all", points.index == points.index)]
     for name, mask in lines:
         trend = points[mask].groupby(bins[mask], observed=True).agg(
             x=("measured_log_s", "median"), y=("error", "mean"), n=("error", "size"))
         trend = trend[trend.n >= 5]
+        fig.add_trace(go.Scatter(x=trend.x, y=trend.y, mode="lines", hoverinfo="skip",
+                                 line=dict(color="white", width=6, dash=SPLIT_DASH.get(name, "solid"))))
         fig.add_trace(go.Scatter(x=trend.x, y=trend.y, mode="lines+markers",
-                                 line=dict(color=TREND, width=2.5, dash=SPLIT_DASH.get(name, "solid")),
-                                 marker=dict(size=7, color=TREND), customdata=trend.n,
+                                 line=dict(color=TREND_DARK, width=3, dash=SPLIT_DASH.get(name, "solid")),
+                                 marker=dict(size=8, color=TREND_DARK, line=dict(color="white", width=1.5)),
+                                 customdata=trend.n,
                                  hovertemplate="mean error %{y:+.2f} (n=%{customdata})<extra>"
                                                + ("trend" if name == "all" else name) + "</extra>"))
     if selected_key is not None and (points.row_key == selected_key).any():
@@ -414,7 +433,7 @@ def hard_for_all(matrix: pd.DataFrame, names: list[str], row_keys: list[str], se
     custom = np.array([[[key, name] for _ in matrix.columns] for key, name in zip(row_keys, names)])
     fig = go.Figure(go.Heatmap(
         z=z, x=list(matrix.columns), y=list(range(len(names))), zmin=-limit, zmax=limit, colorscale=SIGNED_SCALE,
-        text=text, texttemplate="%{text}", textfont=dict(size=10), xgap=2, ygap=2,
+        text=text, texttemplate="%{text}", textfont=dict(size=13), xgap=3, ygap=3,
         colorbar=dict(title=dict(text="error", side="right"), thickness=10, len=0.6,
                       tickvals=[-2, -1, 0, 1, 2], ticktext=["−2 too insoluble", "−1", "0", "+1", "+2 too soluble"]),
         hoverinfo="skip"))
@@ -422,12 +441,12 @@ def hard_for_all(matrix: pd.DataFrame, names: list[str], row_keys: list[str], se
     xs, ys = np.meshgrid(np.arange(len(matrix.columns)), np.arange(len(names)))
     fig.add_trace(go.Scatter(
         x=np.array(matrix.columns)[xs.ravel()], y=ys.ravel(), mode="markers",
-        marker=dict(size=18, symbol="square", color="rgba(0,0,0,0)"), **KEEP,
+        marker=dict(size=30, symbol="square", color="rgba(0,0,0,0)"), **KEEP,
         customdata=custom.reshape(-1, 2), meta=z.ravel().tolist(),
         hovertemplate="%{customdata[1]}<br>%{x}: error %{meta:+.2f}<extra>click to inspect</extra>"))
     fig.update_yaxes(tickmode="array", tickvals=list(range(len(names))), ticktext=names, autorange="reversed",
-                     showgrid=False, tickfont=dict(size=11))
-    fig.update_xaxes(side="top", showgrid=False, tickfont=dict(size=11))
+                     showgrid=False, tickfont=dict(size=13))
+    fig.update_xaxes(side="top", showgrid=False, tickfont=dict(size=13))
     if selected_model in matrix.columns:
         i = list(matrix.columns).index(selected_model)
         fig.add_shape(type="rect", x0=i - 0.5, x1=i + 0.5, y0=-0.5, y1=len(names) - 0.5,
@@ -436,7 +455,7 @@ def hard_for_all(matrix: pd.DataFrame, names: list[str], row_keys: list[str], se
         j = row_keys.index(selected_key)
         fig.add_shape(type="rect", x0=-0.5, x1=len(matrix.columns) - 0.5, y0=j - 0.5, y1=j + 0.5,
                       line=dict(color=SELECTED, width=2.5))
-    fig = _layout(fig, 24 * len(names) + 70)
+    fig = _layout(fig, 40 * len(names) + 80)  # rows are tall enough for readable numbers
     fig.update_layout(margin=dict(l=10, r=10, t=40, b=10))
     return fig
 

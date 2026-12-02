@@ -31,7 +31,6 @@ python -m unittest discover -s tests
 | `results/<experiment>/` | Leaderboards and the dashboard data (tracked) |
 | `runs/` | Raw training runs and model weights (not tracked) |
 | `tests/` | Unit tests for data, splits, models, training and the dashboard |
-| `report/` | Task 1 report (LaTeX): `main.tex`, `make_figures.py` (all numbers, tables and generated figures), `tools/capture_dashboard.py` (dashboard screenshots), `main.pdf` |
 | `requirements.txt` | Dashboard dependencies (installed by Streamlit Community Cloud) |
 | `requirements-training.txt` | Adds PyTorch and PyTorch Geometric for training |
 | `packages.txt` | Linux libraries RDKit needs to draw molecules on Streamlit Community Cloud |
@@ -60,8 +59,6 @@ python -m esol.evaluate runs/tuning/<model>/<config_id>/<split_id> ...   # test 
 python -m esol.results tuning --test-check # results/tuning/test_check.csv: every test-scored run + baselines
 python -m esol.export tuning               # dashboard data: results/tuning/dashboard-data/
 python -m streamlit run app.py             # explore
-python report/make_figures.py              # report numbers, tables, figures
-cd report && tectonic main.tex             # build the report PDF
 ```
 
 Experiments so far: `baseline` (each model once with default settings) and `tuning` (30 settings per model, the best chosen on mean validation RMSE over 3 random + 3 scaffold runs). The dashboard reads `results/final`, else `results/tuning`, else `results/baseline` — whichever has `dashboard-data/` first — or any folder given in the `ESOL_DASHBOARD_DATA` environment variable. The dashboard data contains training and

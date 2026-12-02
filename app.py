@@ -55,6 +55,12 @@ def chart_key(name: str) -> str:
     return f"{name}_{state.nonce}"
 
 
+def how_to_read(text: str) -> None:
+    """Reading instructions sit behind a small button, so the page shows charts and findings first."""
+    with st.popover("How to read", icon=":material/help:", type="tertiary"):
+        st.markdown(text)
+
+
 def selection(name: str) -> dict:
     widget = state.get(chart_key(name))
     return widget["selection"] if widget else {}
@@ -238,7 +244,7 @@ epochs = (f"best epoch {first.best_epoch}" if len(model_runs) == 1 else
           f"best epoch {model_runs.best_epoch.min()}–{model_runs.best_epoch.max()} over {len(model_runs)} runs")
 spread = "mean ± sd over 3 seeds" if seed_choice == "all" else f"seed {seed_choice} only"
 st.markdown(f"**{MODEL_LABELS[model]}:** {chips} · {first.parameter_count / 1000:.0f}k parameters · {epochs}")
-st.caption(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
+how_to_read(f"{metric} on {labels_for[comparison_partition].lower()} molecules, {spread}. "
            "Models keep the same order (best overall first) for every selection; blue row: the model under "
            "investigation. Click a model to investigate it below.")
 
@@ -348,7 +354,7 @@ if bundle["settings"] is not None:
                                                  f"Validation {metric} ({scope}, mean of {runs_note}) — lower is "
                                                  "better", metric, order=MODEL_ORDER, selected=model),
                         key=chart_key("settings"), width="stretch")
-        st.caption(f"Each dot is one setting, scored on validation {metric} averaged over the {runs_note} chosen in "
+        how_to_read(f"Each dot is one setting, scored on validation {metric} averaged over the {runs_note} chosen in "
                    "the sidebar. Blue: the setting that was chosen (on all six runs) and is shown everywhere else. "
                    "Hover for the setting.")
         effects = setting_effects(scores)
@@ -362,7 +368,7 @@ if bundle["settings"] is not None:
                     f"{weakest['name']} {'hardly matters' if weak_span < 0.02 else 'matters least'} "
                     f"({weak_span:.2f} between its values).")
         st.plotly_chart(charts.setting_effects(effects, metric), key=chart_key("effects"), width="stretch")
-        st.caption(f"Each panel: median validation {metric} of all settings (all models) that use a value; bar = "
+        how_to_read(f"Each panel: median validation {metric} of all settings (all models) that use a value; bar = "
                    "middle half of those settings; dark dot = clearly worst value (> 0.05 above the best). Settings "
                    "were sampled together, so one panel does not hold the others fixed.")
 
@@ -376,7 +382,7 @@ if bundle["history"] is not None and seed_choice != "all":
     st.markdown(f"**Training of {MODEL_LABELS[model]}, seed {seed_choice}:** {kept}")
     st.plotly_chart(charts.training_curves(curves, best_epochs, split_types, seed_choice), key=chart_key("curves"),
                     width="stretch")
-    st.caption("Each run trains until its validation error has not improved for "
+    how_to_read("Each run trains until its validation error has not improved for "
                f"{TRAINING_PATIENCE} epochs (shaded), then the epoch with the lowest validation error is kept. "
                "The training line is measured during training with dropout on, so it reads higher than the "
                "kept checkpoint's training RMSE.")
@@ -389,7 +395,7 @@ esol_rmse = rmse(focus.esol_prediction - focus.measured_log_s)
 model_rmse = rmse(focus.error)
 st.subheader(f"Overall accuracy of {MODEL_LABELS[model]}{' for this group' if state.group else ''}")
 cols = st.columns([1, 1, 1, 1.4])
-cols[0].metric("RMSE (log S)", f"{model_rmse:.2f}", f"{model_rmse - esol_rmse:+.2f} vs ESOL equation",
+cols[0].metric("RMSE (log S)", f"{model_rmse:.2f}", f"{model_rmse - esol_rmse:+.2f} vs ESOL equation ({esol_rmse:.2f})",
                delta_color="inverse")
 cols[1].metric("MAE (log S)", f"{focus.abs_error.mean():.2f}")
 cols[2].metric("Within ±0.5 log S", f"{(focus.abs_error <= 0.5).mean():.0%}")
@@ -397,9 +403,9 @@ with cols[3]:
     worst = focus.loc[focus.abs_error.idxmax()]
     best = focus.loc[focus.abs_error.idxmin()]
     st.button(f"Largest error · {worst.compound_id.strip()} ({worst.error:+.2f})", on_click=select_row,
-              args=(worst.row_key,), width="stretch", help=f"{worst.run_label}. Selects it in every chart.")
+              args=(worst.row_key,), width="stretch")
     st.button(f"Smallest error · {best.compound_id.strip()} ({best.error:+.2f})", on_click=select_row,
-              args=(best.row_key,), width="stretch", help=f"{best.run_label}. Selects it in every chart.")
+              args=(best.row_key,), width="stretch")
 if state.group:
     st.button(f"✕ Clear group: {state.group['label']}", on_click=clear_group)
 
@@ -454,7 +460,9 @@ with left:
                 "often unusual (or its measurement is).")
     st.plotly_chart(figure, key=chart_key("points"), on_select=lambda: on_scatter("points"),
                     selection_mode=("points", "box", "lasso"), width="stretch")
-    st.caption(f"{len(run)} points. {note}")
+    how_to_read(f"{len(run)} points. {note}  \n"
+                "Click a point to inspect the molecule. To select a group, pick the box or lasso tool in the chart's "
+                "toolbar (top right) and drag; the selection then filters the whole page.")
     if view != "Predicted vs measured" and run.groupby(["split_type", "seed"]).size().min() >= 30:
         four = four_property_summary(run)
         follows = ("mostly follows" if four["explained"] >= 0.6 else
@@ -474,20 +482,24 @@ with right:
         return f"log S {interval.left:g} to {interval.right:g} predicted {'too soluble' if mean > 0 else 'too insoluble'} ({mean:+.2f})"
     st.markdown(f"**{'Predictions are pulled toward the middle: ' if pulled else ''}"
                 f"{describe(by_bin.index[0], low_end['mean'])}; {describe(by_bin.index[-1], high_end['mean'])}**")
-    n_low = int((molecules.measured_log_s <= by_bin.index[0].right).sum())
-    n_high = int((molecules.measured_log_s > by_bin.index[-1].left).sum())
-    sparse = max(n_low, n_high) / len(molecules) < 0.05
-    st.markdown(f"{'Few examples at the ends: only ' if sparse else ''}{n_low} of {len(molecules)} molecules in the "
-                f"whole dataset have log S ≤ {by_bin.index[0].right:g}, and {n_high} have log S > "
-                f"{by_bin.index[-1].left:g}.")
+    # How many training molecules the selected runs had at either end (the same for every model: all models
+    # train on the same split files), averaged over the selected runs.
+    trained = select_runs(predictions[(predictions.model == model) & (predictions.partition == "train")])
+    per_run = trained.groupby(["split_type", "seed"]).measured_log_s
+    n_train = per_run.size().mean()
+    n_low = per_run.apply(lambda v: (v <= by_bin.index[0].right).sum()).mean()
+    n_high = per_run.apply(lambda v: (v > by_bin.index[-1].left).sum()).mean()
+    sparse = max(n_low, n_high) / n_train < 0.05
+    per = "per run, on average" if trained.groupby(["split_type", "seed"]).ngroups > 1 else "in this run"
+    st.markdown(f"{'Few training examples at the ends: only ' if sparse else 'Training examples at the ends: '}"
+                f"{n_low:.0f} of {n_train:.0f} training molecules have log S ≤ {by_bin.index[0].right:g} and "
+                f"{n_high:.0f} have log S > {by_bin.index[-1].left:g} ({per}; the same for every model).")
     st.plotly_chart(charts.residuals(run, state.row_key, group_keys, MEASUREMENT_NOISE, by_split=both_splits),
                     key=chart_key("residuals"),
                     on_select=lambda: on_scatter("residuals"), selection_mode=("points", "box", "lasso"),
                     width="stretch")
-    st.caption(f"Teal: mean error per log S unit{SPLIT_NOTE}. Grey band: typical measurement noise "
-               f"(±{MEASUREMENT_NOISE}).")
-st.caption("On any scatter plot: click a point to inspect the molecule. To select a group, pick the box or lasso "
-           "tool in the chart's toolbar (top right) and drag; the selection then filters the whole page.")
+    how_to_read(f"Teal: mean error per log S unit{SPLIT_NOTE}. Dotted orange: the ESOL equation's mean error on "
+               f"the same molecules. Grey band: typical measurement noise (±{MEASUREMENT_NOISE}).")
 
 # ---------- which molecules are hard ----------
 
@@ -542,7 +554,7 @@ def show_detail(column: str) -> None:
         figure = charts.numeric_detail(run, column, label, state.row_key, group_keys, overall)
         st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
                         selection_mode=("points", "box", "lasso"), width="stretch")
-        st.caption("Each dot is a molecule. Teal: RMSE per fifth of the molecules. "
+        how_to_read("Each dot is a molecule. Teal: RMSE per fifth of the molecules. "
                    "Box-select a range to make it the group.")
     elif kind == "count":
         labels = pd.Series(characteristic_bins(run[column], kind), index=run.index)
@@ -550,7 +562,7 @@ def show_detail(column: str) -> None:
         figure = charts.count_detail(run, labels.astype(str), order, label, state.row_key, group_keys, overall)
         st.plotly_chart(figure, key=chart_key("detail"), on_select=lambda: on_scatter("detail"),
                         selection_mode=("points", "box", "lasso"), width="stretch")
-        st.caption("Each dot is a molecule. Box: spread of errors per count. Teal: RMSE per count. "
+        how_to_read("Each dot is a molecule. Box: spread of errors per count. Teal: RMSE per count. "
                    "Box-select points to make a group.")
 
 
@@ -560,7 +572,7 @@ def show_functional_groups() -> None:
     active = state.group["value"] if state.group and state.group["kind"] == "functional_groups" else None
     st.plotly_chart(charts.functional_groups(groups, overall, active, marked), key=chart_key("fg"),
                     on_select=on_functional_group_click, selection_mode="points", width="stretch")
-    st.caption("A molecule with several groups counts in each. Click a bar to focus on it; click again to clear. "
+    how_to_read("A molecule with several groups counts in each. Click a bar to focus on it; click again to clear. "
                "Orange outline: groups of the selected molecule.")
 
 
@@ -581,7 +593,7 @@ if familiar is not None and familiar["key"] != top.key:
                 f"{g.rmse.iloc[-1]:.2f} for the most similar.")
 st.plotly_chart(charts.characteristic_trends(panels, shown, overall), key=chart_key("overview"),
                 on_select=on_overview_click, selection_mode="points", width="stretch")
-st.caption("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
+how_to_read("Each panel: RMSE per group, from low to high values, on the same scale. Rising line = harder for "
            "high values; flat line = hardly matters. Dotted: all molecules. Dot size: number of molecules. "
            + ("Solid line: random split, dashed line: scaffold split. " if both_splits else "") +
            "Click a panel's line for its detail below.")
@@ -636,6 +648,7 @@ errors_by_model = errors_by_model.dropna()[[m for m in models if m in errors_by_
 if group_keys is not None:
     errors_by_model = errors_by_model[errors_by_model.index.isin(group_keys)]
 LARGE = 1.0  # log S: well beyond the measurement noise
+HARD_ROWS = 10  # rows shown in the heatmap
 failing = (errors_by_model.abs() > LARGE).sum(axis=1)
 n_models = errors_by_model.shape[1]
 if len(errors_by_model) and failing.any():
@@ -646,14 +659,14 @@ if len(errors_by_model) and failing.any():
                 f"{n_models} models; {single} fail in only one model.** Dark rows are molecules every architecture "
                 "gets wrong; a single dark cell is one model's mistake.")
     ranked = errors_by_model.assign(_n=failing, _mae=errors_by_model.abs().mean(axis=1))
-    ranked = ranked.sort_values(["_n", "_mae"], ascending=False).head(25)
+    ranked = ranked.sort_values(["_n", "_mae"], ascending=False).head(HARD_ROWS)
     keys = ranked.index.tolist()
     info = run.set_index("row_key").reindex(keys)
     names = [f"{c.strip()} · {lbl}" if pooled else c.strip() for c, lbl in zip(info.compound_id, info.run_label)]
     matrix = ranked[errors_by_model.columns].rename(columns=MODEL_LABELS)
     st.plotly_chart(charts.hard_for_all(matrix, names, keys, state.row_key, MODEL_LABELS[model]),
                     key=chart_key("hard"), on_select=on_hard_click, selection_mode="points", width="stretch")
-    st.caption(f"The 25 predictions with the most models off by more than {LARGE:g} log S (then by mean error). "
+    how_to_read(f"The {HARD_ROWS} predictions with the most models off by more than {LARGE:g} log S (then by mean error). "
                "Red: predicted too soluble; blue: too insoluble. Blue frame: the model under investigation; "
                "orange frame: the selected molecule. Click a cell to inspect the molecule.")
 

@@ -1,20 +1,36 @@
 # Dashboard theme (Streamlit reads .streamlit/config.toml locally and on Streamlit Community Cloud).
 # Colours match dashboard/charts.py: blue = data / the selected model, orange = the selected molecule.
+# Light and dark variants are both defined, so viewers can switch in the menu (Settings > Theme);
+# by default the app follows the system setting.
 [theme]
-base = "light"
+baseRadius = "0.6rem"
+showWidgetBorder = true
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+metricValueFontSize = "1.75rem"  # Inter is wider than the default font; keeps -6.84 from truncating
+chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#9c9c9c", "#7b5cd6", "#d6453d", "#2f9e44"]
+
+[theme.light]
 primaryColor = "#257de0"
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f4f6f9"
 textColor = "#191919"
 borderColor = "#e3e7ed"
-showWidgetBorder = true
-baseRadius = "0.6rem"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFontWeights = [700, 650, 600, 600, 600, 600]
 dataframeHeaderBackgroundColor = "#eef3fa"
-chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#9c9c9c", "#7b5cd6", "#d6453d", "#2f9e44"]
 
-[theme.sidebar]
+[theme.light.sidebar]
 backgroundColor = "#f4f6f9"
 secondaryBackgroundColor = "#ffffff"
+
+[theme.dark]
+primaryColor = "#4a95ec"
+backgroundColor = "#11151b"
+secondaryBackgroundColor = "#1b212a"
+textColor = "#e7eaee"
+borderColor = "#2c3440"
+dataframeHeaderBackgroundColor = "#1d2633"
+
+[theme.dark.sidebar]
+backgroundColor = "#171c23"
+secondaryBackgroundColor = "#11151b"

@@ -3,3 +3,5 @@ __pycache__/
 .DS_Store
 runs/
 report/
+shared_model/evaluation*/
+shared_model/run*/

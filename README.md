@@ -1,8 +1,79 @@
 # Understanding Molecular Predictions
 
-Graph neural networks predict the aqueous solubility (log S) of the 1,128 molecules in the ESOL dataset, and an interactive Streamlit dashboard shows where they predict well and where they make larger errors. This repository holds the whole project: data, splits, model training and selection, results, and the dashboard.
+Graph neural networks predict the aqueous solubility (log S) of the 1,128 molecules in the ESOL dataset. The project
+has two parts: first we built, tuned and compared our own models and a dashboard that shows where they predict well
+and where they fail (Task 1); then every group received one shared trained model, whose predictions we explain and
+whose explanations we evaluate for fidelity (Task 2). This repository holds both parts.
 
 **Live dashboard:** https://understanding-molecular-predictions.streamlit.app/
+
+## Project flow
+
+```
+ Task 1: our own models                                   Task 2: one shared model
+ ──────────────────────                                   ────────────────────────
+ ESOL data ─► frozen splits ─► 7 GNN architectures         shared checkpoint (fixed weights)
+   (data/)    random + scaffold  (esol/models/)              (shared_model/)
+              3 seeds each            │                            │
+                                      ▼                            ▼
+                          baseline: default settings        reproduce supplied results  ✔
+                          (configs/baseline.json)                   │
+                                      │                             ▼
+                                      ▼                     explanation method        (next)
+                          tuning: 30 settings per model             │
+                          × 6 runs = 1,260 runs                     ▼
+                          (configs/tuning.json)             fidelity+ / fidelity− vs random masks,
+                                      │                     second criterion          (next)
+                                      ▼                             │
+                          choose on validation only,                ▼
+                          test checked once                 dashboard: scores beside errors (next)
+                          (results/tuning/)
+                                      │
+                                      ▼
+                          error dashboard (app.py)
+```
+
+| Stage | What was done | Where |
+|---|---|---|
+| 1. Data and splits | ESOL CSV unchanged; random and Bemis–Murcko scaffold 80/10/10 splits, seeds 0–2, frozen as files | `data/`, `esol/splits.py` |
+| 2. Models | GCN, GraphSAGE, GAT, GATv2, GINE, AttentiveFP and our own D-MPNN on the same 45 atom + 14 bond features | `esol/models/`, `esol/features.py` |
+| 3. Baseline | Every model once with plain default settings (42 runs) | `configs/baseline.json`, `results/baseline/` |
+| 4. Tuning | 30 random settings per model, each trained on 3 random + 3 scaffold splits (1,260 runs, about 28 CPU hours) | `configs/tuning.json`, `results/tuning/` |
+| 5. Selection and test | Best setting per model by mean validation RMSE; test partitions scored once afterwards | `results/tuning/summary.csv`, `test_check.csv` |
+| 6. Error dashboard | Where and why the selected models make large errors | `app.py`, `dashboard/` |
+| 7. Shared model | The model every group uses for Task 2, kept exactly as supplied and checked to reproduce its results | `shared_model/` |
+| 8. Explanations and fidelity | Next: explanation method, fidelity protocol, dashboard extension | to follow |
+
+## Task 1 results
+
+Validation RMSE in log S, mean over 3 seeds per split type, for each model's selected setting (lower is better).
+Test RMSE is the one-time check after selection.
+
+| Model | Baseline (mean of both splits) | Tuned: random | Tuned: scaffold | Test: random | Test: scaffold |
+|---|---|---|---|---|---|
+| **AttentiveFP** | 0.631 | **0.573** | 0.677 | **0.586** | 0.730 |
+| D-MPNN | 0.707 | 0.618 | 0.690 | 0.629 | **0.682** |
+| GraphSAGE | 0.672 | 0.616 | 0.693 | 0.664 | 0.768 |
+| GINE | 0.691 | 0.635 | 0.680 | 0.705 | 0.788 |
+| GAT | 0.683 | 0.662 | **0.655** | 0.711 | 0.736 |
+| GCN | 0.678 | 0.610 | 0.726 | 0.928 | 0.795 |
+| GATv2 | 0.677 | 0.650 | 0.703 | 0.738 | 0.762 |
+| ESOL equation | 0.878 | 0.931 | 0.825 | 0.913 | 0.951 |
+| Training-set mean | 2.004 | 1.970 | 2.037 | 2.212 | 2.111 |
+
+AttentiveFP has the lowest mean validation RMSE (0.625) and is the dashboard's default model; D-MPNN, GraphSAGE, GINE
+and GAT follow within 0.035. Every model beats the ESOL equation. Scaffold splits are harder than random splits for
+almost every model, because their validation and test molecules have ring cores never seen in training. GCN's random
+test RMSE is inflated by one molecule: it predicts −15.2 log S for methane (measured −0.9), a single atom with no
+bonds; without it that run's test RMSE drops from 1.45 to 0.55.
+
+## Task 2: the shared model
+
+`shared_model/` holds the residual gated graph convolution network handed out to every group, unchanged (see
+[`shared_model/README.md`](shared_model/README.md)). It uses a smaller feature set (11 atom features, 1 bond feature)
+and one DeepChem scaffold split. Its RMSE is 0.438 / 0.877 / 0.934 (train / validation / test), against 0.852 /
+1.205 / 1.013 for the ESOL equation on the same molecules. Our evaluation reproduces every supplied prediction to
+within 1e-6. Its weights stay fixed; Task 2 explains this model rather than our own.
 
 ## Quick start
 
@@ -13,7 +84,7 @@ With Python 3.12:
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
 
-# training and tests as well
+# training, the shared model and tests as well
 python -m pip install -r requirements-training.txt
 python -m unittest discover -s tests
 ```
@@ -22,17 +93,17 @@ python -m unittest discover -s tests
 
 | Path | Contents |
 |---|---|
-| `app.py` | Dashboard entry point (`streamlit run app.py`) |
-| `dashboard/` | Dashboard code: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
-| `esol/` | Training code (see below) |
-| `configs/` | One plan file per experiment |
 | `data/raw/delaney-processed.csv` | ESOL source data, unchanged |
-| `data/splits/{random,scaffold}/seed-N.csv` | Frozen 80/10/10 splits, one partition label per record |
-| `results/<experiment>/` | Leaderboards and the dashboard data (tracked) |
-| `runs/` | Raw training runs and model weights (not tracked) |
-| `tests/` | Unit tests for data, splits, models, training and the dashboard |
+| `data/splits/{random,scaffold}/seed-N.csv` | Task 1: frozen 80/10/10 splits, one partition label per record |
+| `esol/` | Task 1: training code (see below) |
+| `configs/` | Task 1: one plan file per experiment (`baseline`, `tuning`) |
+| `results/<experiment>/` | Task 1: leaderboards, test check and dashboard data (tracked) |
+| `runs/` | Task 1: raw training runs and model weights (not tracked) |
+| `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
+| `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
+| `tests/` | Unit tests for data, splits, models, training, the dashboard and the shared checkpoint |
 | `requirements.txt` | Dashboard dependencies (installed by Streamlit Community Cloud) |
-| `requirements-training.txt` | Adds PyTorch and PyTorch Geometric for training |
+| `requirements-training.txt` | Adds PyTorch and PyTorch Geometric for training and the shared model |
 | `packages.txt` | Linux libraries RDKit needs to draw molecules on Streamlit Community Cloud |
 
 ### Training code (`esol/`)
@@ -49,7 +120,9 @@ python -m unittest discover -s tests
 | `results.py` | Build `runs.csv` and `summary.csv`, including baselines |
 | `export.py` | Write the dashboard data for one experiment |
 
-## Workflow
+## Task 1 in detail
+
+### Workflow
 
 ```
 python -m esol.splits                      # create / verify the frozen splits
@@ -65,7 +138,7 @@ Experiments so far: `baseline` (each model once with default settings) and `tuni
 validation predictions only; `python -m esol.export <experiment> --with-test` adds test partitions, which are kept out
 of the public bundle because the shared model is selected on validation data.
 
-## Where outputs go
+### Where outputs go
 
 Every experiment uses one name in three places, and nothing is written anywhere else:
 
@@ -90,7 +163,7 @@ Rules:
 4. `config_id` is a short hash of the model and its settings, so identical settings always map to the same folder.
 5. Repeat *k* uses split file `seed-k` and training seed *k*. One number describes both.
 
-## Splits
+### Splits
 
 Each split type has its own complete train / validation / test partition (902 / 113 / 113), created with seeds 0, 1 and 2.
 
@@ -99,7 +172,7 @@ Each split type has its own complete train / validation / test partition (902 / 
 
 Regenerate and verify with `python -m esol.splits`. The generator refuses to run if the source CSV changes.
 
-## Evaluation rules
+### Evaluation rules
 
 1. Report RMSE and MAE in log S as mean ± standard deviation over seeds.
 2. Choose models and settings on validation scores only.
@@ -108,9 +181,9 @@ Regenerate and verify with `python -m esol.splits`. The generator refuses to run
    sensitivity check (`results/tuning/test_check.csv`). Test scores are not used to choose settings or models.
 4. Compare against two baselines: the training-set mean and the ESOL equation column.
 
-## Dashboard
+### Dashboard
 
-### Layout: from the big picture to one molecule
+#### Layout: from the big picture to one molecule
 
 Each block has a plain heading; where a pattern is clear, a bold line under it states the current finding (for example "Error rises most with heavy atoms") and updates with the selection.
 
@@ -125,7 +198,7 @@ Each block has a plain heading; where a pattern is clear, a bold line under it s
 
 All blocks share three selections: the model, one prediction and one group of predictions. The sidebar picks which molecules are judged (validation by default, training as a reference, or all; test scores are kept out of the dashboard and reported in `results/tuning/test_check.csv`), the split type and, under *Run details*, the seed. Split type and seed default to **All**, which pools the matching runs into the overall picture; choosing one narrows every block, the model comparison included. With both split types shown, trend lines are drawn per split (random solid, scaffold dashed), so the split effect is visible in every error chart. The residual plot shades the typical measurement noise (about 0.6 log S).
 
-### Dashboard data (`results/<experiment>/dashboard-data/`)
+#### Dashboard data (`results/<experiment>/dashboard-data/`)
 
 | File | Contents |
 |---|---|

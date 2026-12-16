@@ -49,6 +49,13 @@ class ExplainTest(unittest.TestCase):
         importance, _ = explain_molecule(self.explainer, self.shared.model, graph, seed=0)
         self.assertEqual(importance.shape, (1,))
 
+    def test_feature_mask_score_ignores_zero_features(self):
+        from explain.gnnexplainer import atom_scores
+        x = torch.tensor([[1.0, 0.0, 2.0], [0.0, 1.0, 0.0]])
+        mask = torch.tensor([[0.8, 0.9, 0.4], [0.7, 0.2, 0.1]])
+        self.assertTrue(torch.allclose(atom_scores(mask, x), torch.tensor([0.6, 0.2])))
+        self.assertTrue(torch.equal(atom_scores(mask[:, :1], x), mask[:, 0]))
+
 
 class FidelityTest(unittest.TestCase):
     def setUp(self):

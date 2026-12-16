@@ -45,7 +45,8 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
 | 8. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds each: one importance value (0–1) per atom | `explain/`, `configs/gnnexplainer.json`, `results/gnnexplainer/` |
 | 9. Fidelity | Fidelity+ and Fidelity− over 10–90 % of atoms, two masking operations, 50 random atom sets, robust fidelity | `explain/fidelity.py`, `results/gnnexplainer/fidelity*.csv` |
 | 10. Stability and sparsity | Agreement of the 5 seeds' explanations (rank agreement, top-atom overlap vs chance) and how concentrated the importance is | `explain/stability.py`, `results/gnnexplainer/stability.csv` |
-| 11. Settings check and dashboard | Next: sensitivity to GNNExplainer settings, dashboard extension | to follow |
+| 11. Settings check | GNNExplainer rerun with 5 other settings (fewer epochs, bond masks, feature masks) on 100 held-out molecules, scored with the same fidelity and stability measures | `explain/settings_check.py`, `results/gnnexplainer/settings_check.csv` |
+| 12. Dashboard | Next: an Explanations page next to the Task 1 dashboard | to follow |
 
 ## Task 1 results
 
@@ -104,7 +105,7 @@ python -m unittest discover -s tests
 | `runs/` | Task 1: raw training runs and model weights (not tracked) |
 | `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
 | `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
-| `explain/` | Task 2: loads the shared model (`shared.py`), runs GNNExplainer (`gnnexplainer.py`), scores fidelity (`fidelity.py`) and stability (`stability.py`) |
+| `explain/` | Task 2: loads the shared model (`shared.py`), runs GNNExplainer (`gnnexplainer.py`), scores fidelity (`fidelity.py`) and stability (`stability.py`), compares GNNExplainer settings (`settings_check.py`) |
 | `results/gnnexplainer/` | Task 2: per-molecule predictions, per-run diagnostics and per-atom importance |
 | `tests/` | Unit tests for data, splits, models, training, the dashboard and the shared checkpoint |
 | `requirements.txt` | Dashboard dependencies (installed by Streamlit Community Cloud) |
@@ -276,3 +277,23 @@ Held-out molecules with informative explanations: median rank agreement 0.95 and
 only 1 % fall below 0.5. The least stable molecules are ring hydrocarbons with many equivalent carbons. Stable
 explanations are also more faithful (rank agreement vs Fidelity+ beating random: Spearman +0.31); stability does not
 depend on prediction accuracy. About 1 atom in 10 has importance above 0.5.
+
+### Settings check (`python -m explain.settings_check gnnexplainer --molecules 100`)
+
+Checks that the conclusions do not hinge on our GNNExplainer settings. 100 held-out molecules (random sample, seed 0)
+are explained again with 5 seeds under each variant and scored exactly like the main run (zero and delete masking,
+fraction curve 0.1–0.9). For feature masks the atom score is the mean mask over the atom's non-zero features.
+
+| Variant | Mask keeps prediction (median change) | Fid+ beats random (zero) | Fid− beats random (zero) | Fid+ beats random (delete) | Rank agreement | Top overlap |
+|---|---|---|---|---|---|---|
+| ours: atom mask, 1000 epochs | 0.06 | 0.84 | 0.59 | 0.37 | 0.95 | 0.86 |
+| atom mask, 200 epochs | 0.06 | 0.80 | 0.53 | 0.40 | 0.90 | 0.70 |
+| atom mask, 100 epochs (PyG default) | 0.08 | 0.78 | 0.49 | 0.44 | 0.79 | 0.60 |
+| atom + bond mask, 1000 epochs | 0.59 | 0.61 | 0.44 | 0.66 | 0.81 | 0.59 |
+| atom + bond mask, 200 epochs | 0.73 | 0.52 | 0.32 | 0.75 | 0.72 | 0.45 |
+| feature mask, 1000 epochs | 0.62 | 0.83 | 0.62 | 0.40 | 0.94 | 0.80 |
+
+Our setting is the most stable, keeps the model's prediction best and is best or tied on zero-masking fidelity
+(feature masks are close). Fewer epochs give less stable, less faithful explanations. Bond masks change the prediction
+a lot and are unstable, yet score better under delete masking because removing bonds resembles deleting atoms: the
+fidelity verdict depends on how atoms are removed, so both maskings are reported throughout.

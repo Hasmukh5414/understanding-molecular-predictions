@@ -46,12 +46,22 @@ def build_explainer(model, settings: dict) -> Explainer:
                      model_config=settings["model_config"])
 
 
+def atom_scores(node_mask: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
+    """One importance value per atom. With one mask value per atom ('object') that value is the score. With one
+    value per atom feature ('attributes') the score is the mean mask value over the atom's non-zero features:
+    a mask on a zero feature changes nothing (zero times anything is zero), so it carries no information."""
+    if node_mask.size(1) == 1:
+        return node_mask.flatten()
+    used = (x != 0).to(node_mask.dtype)
+    return (node_mask * used).sum(1) / used.sum(1).clamp(min=1)
+
+
 def explain_molecule(explainer: Explainer, model, graph, seed: int) -> tuple[torch.Tensor, dict]:
     """Atom importance (one value per atom) for one molecule and seed, plus diagnostics."""
     torch.manual_seed(seed)  # the mask starts from random values; the seed fixes them
     started = time.perf_counter()
     explanation = explainer(graph.x, graph.edge_index, edge_attr=graph.edge_attr)
-    importance = explanation.node_mask.detach().flatten()
+    importance = atom_scores(explanation.node_mask.detach(), graph.x)
     original = predict(model, graph)
     soft = predict(model, graph, graph.x * importance.unsqueeze(1))
     return importance, {"prediction": original, "masked_prediction": soft,

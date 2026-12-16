@@ -53,5 +53,36 @@
     "python": "3.12.8",
     "torch": "2.15.0",
     "torch_geometric": "2.8.1"
+  },
+  "fidelity_settings": {
+    "masking": [
+      "zero",
+      "delete"
+    ],
+    "masking_notes": "zero: set all 11 features of a masked atom to 0 (the operation GNNExplainer's mask applies); delete: remove the atom and its bonds",
+    "fraction_curve": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "headline_fraction": 0.3,
+    "min_atoms": 1,
+    "random_repeats": 50,
+    "robust": {
+      "alpha_plus": 0.1,
+      "alpha_minus": 0.9,
+      "samples": 50
+    },
+    "flat_range": 0.05,
+    "accuracy_groups": {
+      "accurate": 0.5,
+      "wrong": 1.0
+    }
   }
 }

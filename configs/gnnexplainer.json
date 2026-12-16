@@ -2,23 +2,65 @@
   "experiment": "gnnexplainer",
   "description": "Task 2: GNNExplainer on the shared checkpoint (weights fixed). One learned mask value per atom (node_mask_type 'object'); no bond mask. Every molecule of the shared split is explained with 5 seeds; validation and test molecules are the main evaluation set, training molecules a reference.",
   "model": "shared_model/reference/best_model.pt",
-  "partitions": ["train", "validation", "test"],
-  "seeds": [0, 1, 2, 3, 4],
+  "partitions": [
+    "train",
+    "validation",
+    "test"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
   "explainer": {
     "algorithm": "GNNExplainer",
     "explanation_type": "model",
     "node_mask_type": "object",
     "edge_mask_type": null,
-    "model_config": {"mode": "regression", "task_level": "graph", "return_type": "raw"},
+    "model_config": {
+      "mode": "regression",
+      "task_level": "graph",
+      "return_type": "raw"
+    },
     "epochs": 1000,
     "lr": 0.01,
-    "coeffs": {"node_feat_size": 1.0, "node_feat_reduction": "mean", "node_feat_ent": 0.1}
+    "coeffs": {
+      "node_feat_size": 1.0,
+      "node_feat_reduction": "mean",
+      "node_feat_ent": 0.1
+    }
   },
   "fidelity": {
-    "masking": "set all 11 features of a masked atom to 0 (the operation GNNExplainer's mask applies)",
-    "top_fraction": 0.25,
+    "masking": [
+      "zero",
+      "delete"
+    ],
+    "masking_notes": "zero: set all 11 features of a masked atom to 0 (the operation GNNExplainer's mask applies); delete: remove the atom and its bonds",
+    "fraction_curve": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "headline_fraction": 0.3,
     "min_atoms": 1,
-    "fraction_curve": [0.1, 0.25, 0.5],
-    "random_repeats": 50
+    "random_repeats": 50,
+    "robust": {
+      "alpha_plus": 0.1,
+      "alpha_minus": 0.9,
+      "samples": 50
+    },
+    "flat_range": 0.05,
+    "accuracy_groups": {
+      "accurate": 0.5,
+      "wrong": 1.0
+    }
   }
 }

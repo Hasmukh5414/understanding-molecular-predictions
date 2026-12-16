@@ -50,5 +50,57 @@ class ExplainTest(unittest.TestCase):
         self.assertEqual(importance.shape, (1,))
 
 
+class FidelityTest(unittest.TestCase):
+    def setUp(self):
+        self.shared = load_shared()
+        self.settings = PLAN["fidelity"]
+
+    def test_batched_masked_predictions_match_single_predictions(self):
+        import numpy as np
+        from explain.fidelity import predict_masked
+        from explain.shared import predict
+        graph = self.shared.graphs[molecule("4-Chlorophenol")]
+        keep = np.random.default_rng(0).random((8, graph.num_nodes)) > 0.5
+        batched = predict_masked(self.shared.model, graph, keep)
+        single = [predict(self.shared.model, graph, graph.x * torch.tensor(k, dtype=torch.float32)[:, None])
+                  for k in keep]
+        self.assertLess(np.abs(batched - np.array(single)).max(), 1e-5)
+
+    def test_phenol_oxygen_beats_random_atoms(self):
+        import numpy as np
+        from explain.fidelity import molecule_fidelity
+        graph = self.shared.graphs[molecule("Phenol")]
+        importance = np.array([0, 0, 0, 0, 0, 0, 1.0])  # only the oxygen
+        result = molecule_fidelity(self.shared.model, graph, importance, 0.1, self.settings,
+                                   np.random.default_rng(0))
+        self.assertEqual(result["k"], 1)
+        self.assertAlmostEqual(result["fid_plus"], abs(result["prediction_removed"] - result["prediction"]))
+        self.assertGreater(result["fid_plus"], result["random_fid_plus"])
+
+    def test_explanation_size(self):
+        from explain.fidelity import explanation_size
+        self.assertEqual(explanation_size(12, 0.25, 1), 3)
+        self.assertEqual(explanation_size(1, 0.1, 1), 1)
+        self.assertEqual(explanation_size(3, 0.1, 1), 1)
+
+    def test_delete_masking_equals_predicting_the_smaller_molecule(self):
+        import numpy as np
+        from torch_geometric.utils import subgraph
+        from explain.fidelity import predict_masked
+        graph = self.shared.graphs[molecule("4-Chlorophenol")]
+        keep = np.random.default_rng(1).random((6, graph.num_nodes)) > 0.4
+        keep[0] = True
+        batched = predict_masked(self.shared.model, graph, keep, "delete")
+        for row, value in zip(keep, batched):
+            mask = torch.tensor(row)
+            edge_index, edge_attr = subgraph(mask, graph.edge_index, graph.edge_attr, relabel_nodes=True)
+            self.assertAlmostEqual(value, self.shared.model(graph.x[mask], edge_index, edge_attr).item(), places=5)
+
+    def test_accuracy_groups_follow_measurement_noise(self):
+        from explain.fidelity import accuracy_group
+        groups = self.settings["accuracy_groups"]
+        self.assertEqual([accuracy_group(e, groups) for e in (0.3, 0.7, 1.4)], ["accurate", "moderate", "wrong"])
+
+
 if __name__ == "__main__":
     unittest.main()

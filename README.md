@@ -43,7 +43,8 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
 | 6. Error dashboard | Where and why the selected models make large errors | `app.py`, `dashboard/` |
 | 7. Shared model | The model every group uses for Task 2, kept exactly as supplied and checked to reproduce its results | `shared_model/` |
 | 8. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds each: one importance value (0–1) per atom | `explain/`, `configs/gnnexplainer.json`, `results/gnnexplainer/` |
-| 9. Fidelity and stability | Next: fidelity against random masks, stability across seeds, dashboard extension | to follow |
+| 9. Fidelity | Fidelity+ and Fidelity− over 10–90 % of atoms, two masking operations, 50 random atom sets, robust fidelity | `explain/fidelity.py`, `results/gnnexplainer/fidelity*.csv` |
+| 10. Stability and dashboard | Next: agreement across seeds, sparsity, dashboard extension | to follow |
 
 ## Task 1 results
 
@@ -102,7 +103,7 @@ python -m unittest discover -s tests
 | `runs/` | Task 1: raw training runs and model weights (not tracked) |
 | `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
 | `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
-| `explain/` | Task 2: loads the shared model (`shared.py`) and runs GNNExplainer (`gnnexplainer.py`) |
+| `explain/` | Task 2: loads the shared model (`shared.py`), runs GNNExplainer (`gnnexplainer.py`) and scores fidelity (`fidelity.py`) |
 | `results/gnnexplainer/` | Task 2: per-molecule predictions, per-run diagnostics and per-atom importance |
 | `tests/` | Unit tests for data, splits, models, training, the dashboard and the shared checkpoint |
 | `requirements.txt` | Dashboard dependencies (installed by Streamlit Community Cloud) |
@@ -232,3 +233,32 @@ Outputs in `results/gnnexplainer/`: `molecules.csv` (partition, measured and pre
 `explanations.csv` (per molecule and seed: prediction with the soft mask applied and its change), `atom_importance.csv`
 (per molecule, seed and atom: element and importance) and `manifest.json` (plan, checkpoint fingerprint, versions).
 Row numbers follow the shared model (`row_index` from 0; `record_id = row_index + 1`).
+
+### Fidelity (`python -m explain.fidelity gnnexplainer`)
+
+The explanation of a molecule is its most important atoms (mean importance over the 5 seeds). For each share of
+atoms from 10 % to 90 %:
+
+- **Fidelity+** = |prediction − prediction without the selected atoms| (higher: the atoms are needed)
+- **Fidelity−** = |prediction − prediction with only the selected atoms| (lower: the atoms are enough)
+
+Both are absolute changes in predicted log S, the regression form of the fidelity definitions. Each is compared with
+50 random atom sets of the same size; `plus_beats_random` / `minus_beats_random` give the share of random sets the
+explanation beats, and the curve average summarises a molecule without depending on one size.
+
+| Choice | Setting |
+|---|---|
+| Removing an atom | two variants: `zero` (all 11 features set to 0, what GNNExplainer's mask does) and `delete` (atom and bonds removed) |
+| Robust fidelity | Zheng et al. (ICLR 2024): each explanation atom removed with probability 0.1, or each other atom with probability 0.1; 50 samples |
+| Flat explanations | importance range < 0.05: top atoms are arbitrary, flagged `flat_explanation` (63 molecules, 61 of them training) |
+| Accuracy groups | accurate ≤ 0.5, moderate, wrong > 1.0 log S absolute error (measurement noise is about 0.6) |
+
+Main result (224 validation + test molecules with informative explanations, curve averages): with atoms switched
+off, the explanation beats random for Fidelity+ in 92 % of molecules and for Fidelity− in 64 %. With atoms deleted it
+does worse than random (22 % and 29 %): deleting any atom makes the molecule smaller, which the model reads as more
+soluble, and GNNExplainer's choices (more O and N than random) partly cancel that size effect. GNNExplainer therefore
+finds the atoms whose chemical identity the model uses, not its size effect. Explanation quality differs little
+between accurate and wrong predictions.
+
+Outputs: `fidelity.csv` (one row per molecule, masking and share), `fidelity_summary.csv` (one row per molecule and
+masking: curve averages, value at 30 %, flags, accuracy group) and `fidelity_by_seed.csv` (each seed's explanation).

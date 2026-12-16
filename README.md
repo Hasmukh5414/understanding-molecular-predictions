@@ -17,20 +17,23 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
               3 seeds each            │                            │
                                       ▼                            ▼
                           baseline: default settings        reproduce supplied results  ✔
-                          (configs/baseline.json)                   │
+                          (configs/baseline.json)           where it predicts well / fails ✔
+                                      │                             │
+                                      ▼                             ▼
+                          tuning: 30 settings per model     GNNExplainer: atom, feature and
+                          × 6 runs = 1,260 runs             bond masks, 5 seeds; atom direction ✔
+                          (configs/tuning.json)                     │
                                       │                             ▼
-                                      ▼                     GNNExplainer atom importance ✔
-                          tuning: 30 settings per model             │
-                          × 6 runs = 1,260 runs                     ▼
-                          (configs/tuning.json)             fidelity+ / fidelity− vs random masks,
-                                      │                     second criterion          (next)
-                                      ▼                             │
-                          choose on validation only,                ▼
-                          test checked once                 dashboard: scores beside errors (next)
-                          (results/tuning/)
-                                      │
-                                      ▼
-                          error dashboard (app.py)
+                                      ▼                     fidelity+ / fidelity− vs random,
+                          choose on validation only,        two maskings, robust fidelity;
+                          test checked once                 stability; settings check     ✔
+                          (results/tuning/)                         │
+                                      │                             ▼
+                                      ▼                     examples by a fixed rule,
+                          error dashboard (app.py)          accuracy vs quality, figures  ✔
+                                                                    │
+                                                                    ▼
+                                                            dashboard: Explanations page (next)
 ```
 
 | Stage | What was done | Where |
@@ -42,11 +45,12 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
 | 5. Selection and test | Best setting per model by mean validation RMSE; test partitions scored once afterwards | `results/tuning/summary.csv`, `test_check.csv` |
 | 6. Error dashboard | Where and why the selected models make large errors | `app.py`, `dashboard/` |
 | 7. Shared model | The model every group uses for Task 2, kept exactly as supplied and checked to reproduce its results | `shared_model/` |
-| 8. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds each: one importance value (0–1) per atom | `explain/`, `configs/gnnexplainer.json`, `results/gnnexplainer/` |
-| 9. Fidelity | Fidelity+ and Fidelity− over 10–90 % of atoms, two masking operations, 50 random atom sets, robust fidelity | `explain/fidelity.py`, `results/gnnexplainer/fidelity*.csv` |
-| 10. Stability and sparsity | Agreement of the 5 seeds' explanations (rank agreement, top-atom overlap vs chance) and how concentrated the importance is | `explain/stability.py`, `results/gnnexplainer/stability.csv` |
-| 11. Settings check | GNNExplainer rerun with 5 other settings (fewer epochs, bond masks, feature masks) on 100 held-out molecules, scored with the same fidelity and stability measures | `explain/settings_check.py`, `results/gnnexplainer/settings_check.csv` |
-| 12. Dashboard | Next: an Explanations page next to the Task 1 dashboard | to follow |
+| 8. Shared model performance | Where it predicts well and fails (test set, by solubility, size, similarity, functional group); our 7 models retrained on the same split for context | `explain/performance.py`, `explain/our_models.py`, `results/shared_model/` |
+| 9. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds: atom masks (main), per-feature masks and bond masks; direction of each atom's effect | `explain/gnnexplainer.py`, `explain/atom_effects.py`, `configs/gnnexplainer*.json`, `results/gnnexplainer*/` |
+| 10. Fidelity | Fidelity+ and Fidelity− over 10–90 % of atoms, two masking operations, 50 random atom sets, robust fidelity | `explain/fidelity.py`, `results/gnnexplainer/fidelity*.csv` |
+| 11. Stability and settings | Second criterion: agreement of the 5 seeds (vs chance) and sparsity; the same scores under 5 other GNNExplainer settings | `explain/stability.py`, `explain/settings_check.py`, `results/gnnexplainer/stability.csv`, `settings_check.csv` |
+| 12. Examples and figures | Strong and weak examples chosen by a fixed rule, accuracy vs explanation quality, report figures | `explain/examples.py`, `explain/figures.py`, `results/gnnexplainer/examples.csv`, `figures/task2/` |
+| 13. Dashboard | Next: an Explanations page next to the Task 1 dashboard | to follow |
 
 ## Task 1 results
 
@@ -77,7 +81,11 @@ bonds; without it that run's test RMSE drops from 1.45 to 0.55.
 [`shared_model/README.md`](shared_model/README.md)). It uses a smaller feature set (11 atom features, 1 bond feature)
 and one DeepChem scaffold split. Its RMSE is 0.438 / 0.877 / 0.934 (train / validation / test), against 0.852 /
 1.205 / 1.013 for the ESOL equation on the same molecules. Our evaluation reproduces every supplied prediction to
-within 1e-6. Its weights stay fixed; Task 2 explains this model rather than our own.
+within 1e-6. Its weights stay fixed; Task 2 explains this model rather than our own. Retrained on the same split, our
+best Task 1 models reach a lower test RMSE (AttentiveFP 0.81, D-MPNN 0.85), and most of the shared model's large errors
+are large for our models too. GNNExplainer's explanations are necessary for the prediction (removing them changes it
+far more than removing random atoms in 97 % of test molecules), less often sufficient, stable across seeds, and about
+equally good for accurate and wrong predictions; see [Task 2 in detail](#task-2-in-detail).
 
 ## Quick start
 
@@ -100,13 +108,15 @@ python -m unittest discover -s tests
 | `data/raw/delaney-processed.csv` | ESOL source data, unchanged |
 | `data/splits/{random,scaffold}/seed-N.csv` | Task 1: frozen 80/10/10 splits, one partition label per record |
 | `esol/` | Task 1: training code (see below) |
-| `configs/` | One plan file per experiment: Task 1 `baseline`, `tuning`; Task 2 `gnnexplainer` |
+| `configs/` | One plan file per experiment: Task 1 `baseline`, `tuning`; Task 2 `gnnexplainer`, `gnnexplainer_features`, `gnnexplainer_bonds` |
 | `results/<experiment>/` | Task 1: leaderboards, test check and dashboard data (tracked) |
 | `runs/` | Task 1: raw training runs and model weights (not tracked) |
 | `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
 | `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
-| `explain/` | Task 2: loads the shared model (`shared.py`), runs GNNExplainer (`gnnexplainer.py`), scores fidelity (`fidelity.py`) and stability (`stability.py`), compares GNNExplainer settings (`settings_check.py`) |
-| `results/gnnexplainer/` | Task 2: per-molecule predictions, per-run diagnostics and per-atom importance |
+| `explain/` | Task 2: loads the shared model (`shared.py`), its performance (`performance.py`, `our_models.py`), runs GNNExplainer (`gnnexplainer.py`), atom directions (`atom_effects.py`), fidelity (`fidelity.py`), stability (`stability.py`), settings check (`settings_check.py`), examples (`examples.py`) and report figures (`figures.py`) |
+| `results/shared_model/` | Task 2: shared-model errors with molecular characteristics; our models on the shared split |
+| `results/gnnexplainer*/` | Task 2: explanations (atom, feature, bond masks), directions, fidelity, stability, settings check, examples |
+| `figures/task2/` | Task 2: report figures (`python -m explain.figures`) |
 | `tests/` | Unit tests for data, splits, models, training, the dashboard and the shared checkpoint |
 | `requirements.txt` | Dashboard dependencies (installed by Streamlit Community Cloud) |
 | `requirements-training.txt` | Adds PyTorch and PyTorch Geometric for training and the shared model |
@@ -216,84 +226,272 @@ All blocks share three selections: the model, one prediction and one group of pr
 
 ## Task 2 in detail
 
+Task 2 asks how well the assigned explainer, **GNNExplainer**, reflects the shared model's behaviour across
+molecules. Everything below uses the shared checkpoint with fixed weights and the shared split. The **113 test
+molecules are the evaluation set**: the course asks for scores "across test molecules" on one shared evaluation split,
+and the supplied package fixes the split but no other list. Validation molecules confirm the test results; training
+molecules are a reference only.
+
+| Course requirement | Where it is answered |
+|---|---|
+| Shared model, fixed weights, method settings recorded | [Shared model performance](#shared-model-performance-python--m-explainperformance), [GNNExplainer](#gnnexplainer-python--m-explaingnnexplainer-configsgnnexplainerjson), `results/*/manifest.json` |
+| Feature scores per atom, how they become an atom score, bond masks | [Feature and bond masks](#feature-and-bond-masks) |
+| Preserve signs where meaningful | [Direction of atom effects](#direction-of-atom-effects-python--m-explainatom_effects-gnnexplainer) |
+| Fidelity+ / Fidelity− with masking, fraction, random comparison | [Fidelity](#fidelity-python--m-explainfidelity-gnnexplainer) |
+| Second criterion: why, how, limitations | [Stability and sparsity](#stability-and-sparsity-python--m-explainstability-gnnexplainer), [Settings check](#settings-check-python--m-explainsettings_check-gnnexplainer---molecules-100) |
+| Examples with stronger and weaker scores, accurate and inaccurate | [Examples](#examples-with-stronger-and-weaker-scores-python--m-explainexamples-gnnexplainer) |
+| Explanation quality vs prediction accuracy | [Accuracy and explanation quality](#accuracy-and-explanation-quality) |
+| Limitations of the measures | [Limitations](#limitations) |
+
+All figures: `python -m explain.figures` writes `figures/task2/`.
+
+### Shared model performance (`python -m explain.performance`)
+
+Where the shared model predicts well and where it fails, investigated as in Task 1 but without changing the model.
+Our 7 tuned Task 1 models, retrained on exactly the shared split (`python -m explain.our_models`, 3 seeds each), give
+context: they differ from the shared model only in the model.
+
+| Test set (113 molecules) | RMSE | MAE | R² |
+|---|---|---|---|
+| shared model | 0.934 | 0.698 | 0.81 |
+| our AttentiveFP / D-MPNN / GINE (mean over 3 seeds) | 0.807 / 0.846 / 0.867 | 0.627 / 0.654 / 0.676 | 0.86 / 0.84 / 0.83 |
+| our 7 models averaged | 0.813 | 0.638 | 0.85 |
+
+![Shared model performance](figures/task2/performance.png)
+
+- Accuracy groups (used throughout Task 2): 54 test molecules accurate (|error| ≤ 0.5), 34 moderate, 25 wrong
+  (> 1.0). The measurement noise of ESOL is about 0.6 log S.
+- Extremes are pulled towards the mean: very insoluble molecules (log S ≤ −6) are predicted too soluble (bias +0.46),
+  soluble ones too insoluble (error vs measured: r = −0.30).
+- Errors are larger for molecules unlike the training set (similarity ≤ 0.3: MAE 0.80; > 0.5: 0.54), for large
+  molecules (> 20 atoms: MAE 0.86) and for flexible ones (> 5 rotatable bonds: MAE 0.86, bias +0.57).
+- The errors are mostly shared with our models: signed errors correlate at r = 0.86 with our ensemble, and 12 of the
+  25 wrong test molecules are also wrong for at least 5 of our 7 models. The largest misses (Kepone, a cage with 10
+  chlorines, −3.4; Etomidate +2.7; Etofenprox +2.7) are hard molecules rather than quirks of this one model.
+
+Outputs in `results/shared_model/`: `molecules.csv` (prediction, error, accuracy group, Task 1 characteristics and
+functional groups, similarity to the closest training molecule, our models' predictions), `metrics.csv`,
+`groups.csv` (test error by characteristic) and `our_models_test.csv`.
+
 ### GNNExplainer (`python -m explain.gnnexplainer configs/gnnexplainer.json`)
 
-GNNExplainer learns one mask value between 0 and 1 per atom. The atom features are multiplied by the mask and the
-mask is optimised so that the masked molecule keeps the model's prediction (squared error, the regression form)
-while as few atoms as possible stay switched on (size and entropy penalties). The final mask value is the atom's
-importance. It has no sign: it says how much the model needs an atom, not whether the atom raises or lowers log S.
+GNNExplainer learns a mask between 0 and 1. The atom features are multiplied by the mask and the mask is optimised so
+that the masked molecule keeps the model's prediction (squared error, the regression form) while as little as possible
+stays switched on (size and entropy penalties). The final mask value is the importance. It has no sign: it says how much
+the model needs an atom, not whether the atom raises or lowers log S.
 
 | Setting | Value | Why |
 |---|---|---|
 | Explanation type | `model` (explain the model's prediction, not the measured value) | The task asks how explanations reflect the model's behaviour; also meaningful for wrong predictions |
-| Mask | one value per atom (`node_mask_type="object"`), no bond mask | Atom scores directly; bond masks made results unstable in a first check |
-| Optimisation | 1000 epochs, Adam lr 0.01, PyG default penalties (size 1.0 mean, entropy 0.1) | Shorter runs did not keep the prediction |
+| Main mask | one value per atom (`node_mask_type="object"`), no bond mask | One clear score per atom; the most stable variant in the settings check. Feature and bond masks are run as well (below) |
+| Optimisation | 1000 epochs, Adam lr 0.01, PyG default penalties (size 1.0 mean, entropy 0.1) | 100–200 epochs gave less stable, less faithful explanations |
 | Seeds | 0–4 for every molecule | GNNExplainer starts from random mask values; repeated runs measure stability |
-| Molecules | all 1,128 of the shared split | Validation and test are the main evaluation set; training is a reference |
+| Molecules | all 1,128 of the shared split | Test is the evaluation set, validation a check, training a reference |
 
-Outputs in `results/gnnexplainer/`: `molecules.csv` (partition, measured and predicted log S, error, atom count),
-`explanations.csv` (per molecule and seed: prediction with the soft mask applied and its change), `atom_importance.csv`
-(per molecule, seed and atom: element and importance) and `manifest.json` (plan, checkpoint fingerprint, versions).
-Row numbers follow the shared model (`row_index` from 0; `record_id = row_index + 1`).
+Outputs in `results/gnnexplainer/`: `molecules.csv`, `explanations.csv` (per molecule and seed: prediction with the
+soft mask applied and its change), `atom_importance.csv` (per molecule, seed and atom) and `manifest.json` (plan with
+the fidelity protocol, checkpoint fingerprint, versions). Row numbers follow the shared model (`row_index` from 0;
+`record_id = row_index + 1`).
+
+### Feature and bond masks
+
+The 11 atom features are 9 element flags (C, N, O, F, P, S, Cl, Br, I), the number of attached hydrogens and the formal
+charge. Two extra runs over all molecules with 5 seeds (same epochs and penalties):
+
+- `configs/gnnexplainer_features.json`: one mask value per atom feature (`node_mask_type="attributes"`), written to
+  `results/gnnexplainer_features/feature_importance.csv`, grouped per atom into **element** (the mask of the atom's own
+  element flag), **hydrogens** and **charge**. A mask on a feature whose value is 0 cannot change the input and is
+  left empty. **Atom score = mean mask over the atom's non-zero features.**
+- `configs/gnnexplainer_bonds.json`: atom mask plus one mask value per bond (`edge_mask_type="object"`, PyG default
+  bond penalties), written to `results/gnnexplainer_bonds/bond_importance.csv` (mean of the two directions). A bond
+  mask scales the messages sent along a bond; it explains connections, not the bond-type feature.
+
+![Feature and bond masks](figures/task2/features_bonds.png)
+
+Test set:
+
+- Both variants keep the prediction at least as well as the atom mask (median change 0.036 and 0.032 log S, vs 0.068).
+- **Element or hydrogens?** For atoms that carry hydrogens, the hydrogen-count mask exceeds the element mask in 61 %
+  of atoms. For N–H it is mostly the hydrogens (83 %), for O–H mostly the oxygen (68 %). The few charged atoms (8)
+  have near-zero charge masks.
+- The feature-based atom score ranks atoms like the main atom mask (median Spearman 0.77 per molecule); the element
+  flag alone agrees less (0.47), so part of an atom's importance is its hydrogens.
+- **Bond masks are not selective**: 84 % of bonds get a mask above 0.5; aromatic bonds are kept most (median 0.88),
+  then double and single bonds. Bond importance does not follow the importance of the two atoms it joins (median
+  Spearman −0.23), and adding a bond mask reshuffles the atom mask (Spearman 0.14 with the atom-only mask): the two
+  masks share the work, so one cannot be read without the other.
+
+![Atom mask vs bond mask](figures/task2/atom_vs_bond_mask.png)
+
+### Direction of atom effects (`python -m explain.atom_effects gnnexplainer`)
+
+GNNExplainer's importance has no sign. The direction is measured separately on the model: each atom is masked on its
+own and `contribution = prediction − prediction without the atom` is recorded (positive: the atom makes the molecule
+look more soluble). This is single-atom occlusion, a property of the model rather than of GNNExplainer; it is attached
+to the explanation as `signed_importance = importance × sign(zero contribution)` in `atom_effects.csv` and drives the
+blue/red atom colours in the figures.
+
+Test molecules with informative explanations (top atoms = top 30 %):
+
+| Atom type | Atoms | Mean importance | Share that are top atoms | Raises predicted log S (zero / delete) |
+|---|---|---|---|---|
+| O with H (hydroxyl, acids) | 74 | 0.65 | 77 % | 100 % / 100 % |
+| O without H (ethers, carbonyls) | 196 | 0.41 | 68 % | 100 % / 73 % |
+| N with H | 59 | 0.14 | 31 % | 97 % / 31 % |
+| N without H | 102 | 0.15 | 25 % | 84 % / 36 % |
+| Cl | 66 | 0.42 | 32 % | 0 % / 0 % |
+| C | 1578 | 0.26 | 24 % | 21 % / 11 % |
+
+The model's directions match basic chemistry: oxygen, above all in hydroxyl groups, raises the predicted solubility;
+chlorine and carbon lower it. GNNExplainer ranks atoms by how strongly they move the prediction when switched off
+(per-molecule Spearman of importance with |zero contribution|: median +0.38, positive in 88 % of molecules), not by
+the deletion effect (median −0.27). The important atoms are mixed (55 % raise, 45 % lower the prediction), so the
+unsigned importance map alone cannot say which way an atom acts. Zero and delete directions agree for 81 % of atoms;
+nitrogen is the main exception, because deletion also shrinks the molecule.
 
 ### Fidelity (`python -m explain.fidelity gnnexplainer`)
 
-The explanation of a molecule is its most important atoms (mean importance over the 5 seeds). For each share of
-atoms from 10 % to 90 %:
+The explanation of a molecule is its most important atoms (mean importance over the 5 seeds). For each share of atoms
+from 10 % to 90 %:
 
-- **Fidelity+** = |prediction − prediction without the selected atoms| (higher: the atoms are needed)
-- **Fidelity−** = |prediction − prediction with only the selected atoms| (lower: the atoms are enough)
+- **Fidelity+** = |prediction − prediction without the selected atoms| (higher: the atoms are **necessary**)
+- **Fidelity−** = |prediction − prediction with only the selected atoms| (lower: the atoms are **sufficient**)
 
-Both are absolute changes in predicted log S, the regression form of the fidelity definitions. Each is compared with
-50 random atom sets of the same size; `plus_beats_random` / `minus_beats_random` give the share of random sets the
-explanation beats, and the curve average summarises a molecule without depending on one size.
+Both are absolute changes in predicted log S (0 to ∞), the regression form of the fidelity definitions. Each is
+compared with 50 random atom sets of the same size; `plus_beats_random` / `minus_beats_random` give the share of random
+sets the explanation beats (0.5 = random level), and the curve average summarises a molecule without depending on one
+size.
 
 | Choice | Setting |
 |---|---|
 | Removing an atom | two variants: `zero` (all 11 features set to 0, what GNNExplainer's mask does) and `delete` (atom and bonds removed) |
-| Robust fidelity | Zheng et al. (ICLR 2024): each explanation atom removed with probability 0.1, or each other atom with probability 0.1; 50 samples |
-| Flat explanations | importance range < 0.05: top atoms are arbitrary, flagged `flat_explanation` (63 molecules, 61 of them training) |
-| Accuracy groups | accurate ≤ 0.5, moderate, wrong > 1.0 log S absolute error (measurement noise is about 0.6) |
+| Baseline meaning | `zero` leaves a "blank atom": no element flag, no hydrogens, no charge, but its bonds stay and still pass messages. No real molecule contains such an atom, so the model is asked about an input it never saw (the out-of-distribution problem of masking, Miró-Nicolau 2024; Zheng et al. 2024). `delete` gives a real molecule, but a smaller one, possibly in pieces, and size alone moves the prediction (sum pooling). Neither is a neutral baseline, which is why both are reported |
+| Explanation sizes | 10 %, 20 %, …, 90 % of the atoms (at least 1); single-number summaries are curve averages, the value at 30 % is kept as well |
+| Random comparison | 50 random atom sets of the same size per molecule and size (fixed random seeds) |
+| Robust fidelity | Zheng et al. (ICLR 2024): each explanation atom removed with probability 0.1, or each other atom with probability 0.1; 50 samples. Removes only a few atoms at a time, so the inputs stay closer to real molecules |
+| Flat explanations | importance range < 0.05: top atoms are arbitrary, flagged `flat_explanation` (1 test, 1 validation, 61 training molecules) |
 
-Main result (224 validation + test molecules with informative explanations, curve averages): with atoms switched
-off, the explanation beats random for Fidelity+ in 92 % of molecules and for Fidelity− in 64 %. With atoms deleted it
-does worse than random (22 % and 29 %): deleting any atom makes the molecule smaller, which the model reads as more
-soluble, and GNNExplainer's choices (more O and N than random) partly cancel that size effect. GNNExplainer therefore
-finds the atoms whose chemical identity the model uses, not its size effect. Explanation quality differs little
-between accurate and wrong predictions.
+| Test molecules (112 informative) | zero masking | delete masking |
+|---|---|---|
+| Fidelity+ beats random (necessity, median share of random sets beaten) | **97 %** of molecules (0.91) | 23 % (0.30) |
+| Fidelity− beats random (sufficiency) | 61 % (0.60) | 32 % (0.27) |
+| Robust Fidelity+ better than random | 93 % | 29 % |
+| Robust Fidelity− better than random | **81 %** | 26 % |
+| Validation check: Fidelity+ / Fidelity− beat random | 86 % / 58 % | 25 % / 29 % |
 
-Outputs: `fidelity.csv` (one row per molecule, masking and share), `fidelity_summary.csv` (one row per molecule and
+![Fidelity curves](figures/task2/fidelity_curves.png)
+![Fidelity scores per molecule](figures/task2/fidelity_scores.png)
+
+- With atoms switched off (the operation GNNExplainer itself uses), the explanation is clearly **necessary**: removing
+  it changes the prediction far more than removing random atoms, at every size.
+- **Sufficiency is weaker**: keeping only the top atoms preserves the prediction better than random in 61 % of
+  molecules, and the advantage vanishes above 60 % of the atoms. The robust version, which blanks out far fewer atoms,
+  is better than random in 81 % of molecules, so much of the weak sufficiency comes from the unrealistic inputs of
+  heavy masking rather than from the explanation.
+- Necessity and sufficiency are unrelated per molecule (Spearman 0.03): they are two different properties.
+- With atoms deleted the explanation does worse than random: deleting any atom makes the molecule smaller, which the
+  model reads as more soluble, and GNNExplainer's choices (more O and N than random) partly cancel that size effect.
+  GNNExplainer finds the atoms whose chemical identity the model uses, not the size effect.
+
+Outputs: `fidelity.csv` (one row per molecule, masking and size), `fidelity_summary.csv` (one row per molecule and
 masking: curve averages, value at 30 %, flags, accuracy group) and `fidelity_by_seed.csv` (each seed's explanation).
 
 ### Stability and sparsity (`python -m explain.stability gnnexplainer`)
 
-Second evaluation criterion: GNNExplainer starts from random mask values, so the 5 seeds are compared pair by pair.
-`rank_agreement` is the mean Spearman correlation of the atom importances (1 = same order); `top_overlap` is the mean
-Jaccard overlap of the top 30 % of atoms, next to `random_top_overlap`, the exact chance level for random atom sets;
-`fid_plus_sd` shows whether the Fidelity+ score itself changes with the seed. Sparsity of the mean explanation:
-`needed_share` (atoms with importance above 0.5) and `top_mass_share` (share of the importance in the top 30 %).
+**Second criterion: repeated-run stability.** It suits GNNExplainer because the method starts from random mask values
+and optimises them, so different seeds can give different explanations (unlike deterministic gradient methods). The 5
+seeds are compared pair by pair: `rank_agreement` is the mean Spearman correlation of the atom importances (1 = same
+order); `top_overlap` is the mean Jaccard overlap of the top 30 % of atoms, next to `random_top_overlap`, the exact
+chance level for random atom sets; `fid_plus_sd` shows whether the Fidelity+ score itself changes with the seed.
+Sparsity of the mean explanation: `needed_share` (atoms with importance above 0.5) and `top_mass_share` (share of the
+importance in the top 30 %).
 
-Held-out molecules with informative explanations: median rank agreement 0.95 and top-atom overlap 0.83 (chance 0.19);
-only 1 % fall below 0.5. The least stable molecules are ring hydrocarbons with many equivalent carbons. Stable
-explanations are also more faithful (rank agreement vs Fidelity+ beating random: Spearman +0.31); stability does not
-depend on prediction accuracy. About 1 atom in 10 has importance above 0.5.
+![Stability](figures/task2/stability.png)
+
+Test molecules with informative explanations: median rank agreement 0.96 and top-atom overlap 0.84 (chance 0.19); only
+1 molecule falls below 0.5. The least stable molecules have many equivalent atoms (ring systems such as
+1,7-phenanthroline), where GNNExplainer can pick any of several symmetric atoms. Stable explanations are also more
+necessary (rank agreement vs Fidelity+ beating random: Spearman +0.34); stability does not depend on prediction
+accuracy (−0.07). About 1 atom in 10 has importance above 0.5 (median).
+
+Limitations: stability shows that the result is reproducible, not that it is right; a method can be stably wrong.
+It is measured for one setting (the settings check covers others), and symmetric atoms lower it without the
+explanation being worse.
 
 ### Settings check (`python -m explain.settings_check gnnexplainer --molecules 100`)
 
-Checks that the conclusions do not hinge on our GNNExplainer settings. 100 held-out molecules (random sample, seed 0)
-are explained again with 5 seeds under each variant and scored exactly like the main run (zero and delete masking,
-fraction curve 0.1–0.9). For feature masks the atom score is the mean mask over the atom's non-zero features.
+Checks that the conclusions do not hinge on our GNNExplainer settings (the course's "sensitivity to choices").
+100 held-out molecules (random sample, seed 0) are explained again with 5 seeds under each variant and scored exactly
+like the main run. "Mask keeps prediction" applies the learned soft masks exactly as GNNExplainer does (feature masks
+per feature, bond masks on the messages).
 
 | Variant | Mask keeps prediction (median change) | Fid+ beats random (zero) | Fid− beats random (zero) | Fid+ beats random (delete) | Rank agreement | Top overlap |
 |---|---|---|---|---|---|---|
-| ours: atom mask, 1000 epochs | 0.06 | 0.84 | 0.59 | 0.37 | 0.95 | 0.86 |
+| ours: atom mask, 1000 epochs | 0.06 | 0.84 | 0.59 | 0.37 | **0.95** | **0.86** |
 | atom mask, 200 epochs | 0.06 | 0.80 | 0.53 | 0.40 | 0.90 | 0.70 |
 | atom mask, 100 epochs (PyG default) | 0.08 | 0.78 | 0.49 | 0.44 | 0.79 | 0.60 |
-| atom + bond mask, 1000 epochs | 0.59 | 0.61 | 0.44 | 0.66 | 0.81 | 0.59 |
-| atom + bond mask, 200 epochs | 0.73 | 0.52 | 0.32 | 0.75 | 0.72 | 0.45 |
-| feature mask, 1000 epochs | 0.62 | 0.83 | 0.62 | 0.40 | 0.94 | 0.80 |
+| atom + bond mask, 1000 epochs | 0.03 | 0.61 | 0.44 | 0.66 | 0.81 | 0.59 |
+| atom + bond mask, 200 epochs | 0.25 | 0.52 | 0.32 | 0.75 | 0.72 | 0.45 |
+| feature mask, 1000 epochs | 0.03 | 0.83 | 0.62 | 0.40 | 0.94 | 0.80 |
 
-Our setting is the most stable, keeps the model's prediction best and is best or tied on zero-masking fidelity
-(feature masks are close). Fewer epochs give less stable, less faithful explanations. Bond masks change the prediction
-a lot and are unstable, yet score better under delete masking because removing bonds resembles deleting atoms: the
-fidelity verdict depends on how atoms are removed, so both maskings are reported throughout.
+All 1000-epoch variants keep the model's prediction closely. Our atom mask is the most stable and best or tied on
+zero-masking fidelity; feature masks are close behind. Fewer epochs give less stable, less faithful explanations.
+With a bond mask the atom ranking becomes less faithful under zero masking and less stable, yet scores better under
+delete masking: removing bonds resembles deleting atoms, so the fidelity verdict depends on how atoms are removed and
+both maskings are reported throughout.
+
+### Examples with stronger and weaker scores (`python -m explain.examples gnnexplainer`)
+
+Each test molecule gets **necessity** (Fidelity+ beats random), **sufficiency** (Fidelity− beats random) and
+**quality**, their harmonic mean (the characterization-score idea of GraphFramEx, Amara et al. 2022: high only when
+both are high). The examples are chosen by a fixed rule, not by eye: the 2 highest- and 2 lowest-quality molecules
+among accurate and among wrong predictions, plus the least stable explanation, the largest zero-vs-delete
+disagreement and the flat explanation. All scores are in `results/gnnexplainer/examples.csv`.
+
+![Selected examples](figures/task2/examples.png)
+
+| Example | Molecule | Error | Necessity | Sufficiency | What it shows |
+|---|---|---|---|---|---|
+| strong, accurate | P,P'-DDE | −0.13 | 0.98 | 0.99 | Chlorines and rings, all pushing log S down; the model's insolubility is fully carried by them |
+| strong, accurate | Inosine | +0.23 | 0.97 | 0.93 | Hydroxyl oxygens and ring nitrogens raise log S; the explanation is chemically sensible |
+| strong, wrong | Raffinose | +1.44 | 0.99 | 0.98 | A faithful explanation of a wrong prediction: 11 hydroxyl groups drive the model to "very soluble" (predicted +1.03, measured −0.41) |
+| strong, wrong | Etomidate | +2.68 | 0.97 | 0.84 | The imidazole nitrogens and ester oxygens push the prediction up; the phenyl ring barely counts, which explains why it is predicted far too soluble |
+| weak, accurate | Fluvalinate, Methyldymron | ≈ −0.2 / −0.5 | 0.76 / 0.68 | 0.19 / 0.17 | Large, mostly carbon molecules: many atoms matter a little, no small set keeps the prediction |
+| weak, wrong | Rotenone, Etofenprox | −1.78 / +2.65 | 0.98 / 0.86 | 0.17 / 0.16 | Same pattern on wrong predictions: necessary atoms exist, but no small set is sufficient |
+| least stable | 1,7-phenanthroline | −0.31 | 0.97 | 0.60 | Symmetric rings: seeds pick different equivalent atoms (rank agreement 0.49) |
+| zero vs delete disagree | Tubercidin | +0.29 | 0.94 | 0.96 | Excellent under zero masking, poor under deletion (quality 0.95 vs 0.09) |
+| flat | Thiophene | +0.05 | 0.51 | 0.37 | 5 atoms, all equally (un)important: no explanation to evaluate |
+
+Pattern: weak scores are almost always weak **sufficiency** on large, carbon-rich, poorly soluble molecules, where the
+prediction is spread over many atoms; strong scores come with a few dominant heteroatoms or halogens.
+
+### Accuracy and explanation quality
+
+![Accuracy vs explanation quality](figures/task2/accuracy_vs_quality.png)
+
+Explanation quality hardly differs between accurate and wrong predictions (test, zero masking, medians):
+
+| Accuracy group | Molecules | Necessity | Sufficiency | Quality | Seed agreement |
+|---|---|---|---|---|---|
+| accurate (≤ 0.5) | 53 | 0.92 | 0.60 | 0.70 | 0.96 |
+| moderate | 34 | 0.91 | 0.64 | 0.69 | 0.95 |
+| wrong (> 1.0) | 25 | 0.89 | 0.54 | 0.62 | 0.95 |
+
+Spearman of quality with |error|: −0.06. Wrong predictions have slightly lower sufficiency, but the spread within
+each group is much larger than the difference. This is expected for `explanation_type="model"`: the explanation
+describes what the model does, and a faithful explanation of a wrong prediction (Raffinose, Etomidate) shows *why*
+the model is wrong rather than being a worse explanation.
+
+### Limitations
+
+- **Masking creates unrealistic inputs.** Zero masking leaves "blank atoms"; deletion shrinks the molecule, which this
+  sum-pooling model reads as higher solubility. The two give opposite verdicts, so no single fidelity number is
+  "the" faithfulness; robust fidelity reduces the problem but does not remove it.
+- **Fidelity is relative to random atoms** and depends on the explanation size; curve averages over 10–90 % avoid
+  picking one size, and raw changes grow with molecule size (hence the relative scores).
+- **No sign.** GNNExplainer's mask says how much an atom is needed, not in which direction; the direction comes from a
+  separate occlusion step on the model.
+- **Seed dependence and symmetry.** Explanations are stable overall, but symmetric atoms can swap between seeds.
+- **Joint masks.** Atom and bond masks share the work when used together, so neither is a complete explanation alone.
+- **Model, not chemistry.** All attributions describe the shared model's behaviour; they do not establish chemical
+  causes, and the model itself has test RMSE 0.93.

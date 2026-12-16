@@ -1,0 +1,12 @@
+model,partition,molecules,rmse,mae,bias,r2,note
+shared,test,113,0.93395,0.69765,0.01353,0.80586,
+shared,train,902,0.43834,0.32277,0.00682,0.95502,
+shared,validation,113,0.87716,0.65916,0.04132,0.80311,
+attentivefp,test,113,0.80727,0.62748,0.02505,0.85495,mean prediction over 3 seeds
+dmpnn,test,113,0.84562,0.65373,0.04716,0.84084,mean prediction over 3 seeds
+gat,test,113,0.93341,0.70224,0.08264,0.80608,mean prediction over 3 seeds
+gatv2,test,113,0.94576,0.73464,-0.04034,0.80092,mean prediction over 3 seeds
+gcn,test,113,1.03655,0.78319,0.09758,0.76086,mean prediction over 3 seeds
+gine,test,113,0.86725,0.67580,0.02552,0.83260,mean prediction over 3 seeds
+graphsage,test,113,0.96301,0.74422,0.09328,0.79358,mean prediction over 3 seeds
+ours_ensemble,test,113,0.81305,0.63782,0.04727,0.85286,mean of our 7 models

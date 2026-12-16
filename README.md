@@ -44,7 +44,8 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
 | 7. Shared model | The model every group uses for Task 2, kept exactly as supplied and checked to reproduce its results | `shared_model/` |
 | 8. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds each: one importance value (0–1) per atom | `explain/`, `configs/gnnexplainer.json`, `results/gnnexplainer/` |
 | 9. Fidelity | Fidelity+ and Fidelity− over 10–90 % of atoms, two masking operations, 50 random atom sets, robust fidelity | `explain/fidelity.py`, `results/gnnexplainer/fidelity*.csv` |
-| 10. Stability and dashboard | Next: agreement across seeds, sparsity, dashboard extension | to follow |
+| 10. Stability and sparsity | Agreement of the 5 seeds' explanations (rank agreement, top-atom overlap vs chance) and how concentrated the importance is | `explain/stability.py`, `results/gnnexplainer/stability.csv` |
+| 11. Settings check and dashboard | Next: sensitivity to GNNExplainer settings, dashboard extension | to follow |
 
 ## Task 1 results
 
@@ -103,7 +104,7 @@ python -m unittest discover -s tests
 | `runs/` | Task 1: raw training runs and model weights (not tracked) |
 | `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
 | `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
-| `explain/` | Task 2: loads the shared model (`shared.py`), runs GNNExplainer (`gnnexplainer.py`) and scores fidelity (`fidelity.py`) |
+| `explain/` | Task 2: loads the shared model (`shared.py`), runs GNNExplainer (`gnnexplainer.py`), scores fidelity (`fidelity.py`) and stability (`stability.py`) |
 | `results/gnnexplainer/` | Task 2: per-molecule predictions, per-run diagnostics and per-atom importance |
 | `tests/` | Unit tests for data, splits, models, training, the dashboard and the shared checkpoint |
 | `requirements.txt` | Dashboard dependencies (installed by Streamlit Community Cloud) |
@@ -262,3 +263,16 @@ between accurate and wrong predictions.
 
 Outputs: `fidelity.csv` (one row per molecule, masking and share), `fidelity_summary.csv` (one row per molecule and
 masking: curve averages, value at 30 %, flags, accuracy group) and `fidelity_by_seed.csv` (each seed's explanation).
+
+### Stability and sparsity (`python -m explain.stability gnnexplainer`)
+
+Second evaluation criterion: GNNExplainer starts from random mask values, so the 5 seeds are compared pair by pair.
+`rank_agreement` is the mean Spearman correlation of the atom importances (1 = same order); `top_overlap` is the mean
+Jaccard overlap of the top 30 % of atoms, next to `random_top_overlap`, the exact chance level for random atom sets;
+`fid_plus_sd` shows whether the Fidelity+ score itself changes with the seed. Sparsity of the mean explanation:
+`needed_share` (atoms with importance above 0.5) and `top_mass_share` (share of the importance in the top 30 %).
+
+Held-out molecules with informative explanations: median rank agreement 0.95 and top-atom overlap 0.83 (chance 0.19);
+only 1 % fall below 0.5. The least stable molecules are ring hydrocarbons with many equivalent carbons. Stable
+explanations are also more faithful (rank agreement vs Fidelity+ beating random: Spearman +0.31); stability does not
+depend on prediction accuracy. About 1 atom in 10 has importance above 0.5.

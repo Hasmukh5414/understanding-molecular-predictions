@@ -102,5 +102,24 @@ class FidelityTest(unittest.TestCase):
         self.assertEqual([accuracy_group(e, groups) for e in (0.3, 0.7, 1.4)], ["accurate", "moderate", "wrong"])
 
 
+class StabilityTest(unittest.TestCase):
+    def test_identical_seeds_are_perfectly_stable(self):
+        import pandas as pd
+        from explain.stability import molecule_stability
+        table = pd.DataFrame({seed: [0.9, 0.1, 0.5, 0.05] for seed in range(5)})
+        result = molecule_stability(table, 0.5, 1)
+        self.assertAlmostEqual(result["rank_agreement"], 1.0)
+        self.assertEqual(result["top_overlap"], 1.0)
+        self.assertTrue(result["same_top_atom"])
+        self.assertEqual(result["importance_sd_max"], 0.0)
+        self.assertEqual(result["needed_share"], 0.25)
+
+    def test_random_overlap_formula(self):
+        from explain.stability import random_jaccard
+        self.assertEqual(random_jaccard(5, 5), 1.0)
+        self.assertAlmostEqual(random_jaccard(4, 1), 0.25)  # two single atoms coincide with probability 1/4
+        self.assertAlmostEqual(random_jaccard(4, 2), (4 / 6) * (1 / 3) + (1 / 6) * 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

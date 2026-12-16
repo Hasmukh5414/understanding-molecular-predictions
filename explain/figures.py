@@ -13,6 +13,8 @@ Writes figures/task2/*.png:
   features_bonds.png      feature-mask groups per atom type and bond-mask values per bond type
   examples.png            the selected example molecules: atoms coloured by signed importance
   atom_vs_bond_mask.png   one molecule explained with the atom mask, and with an atom + bond mask
+  characteristics.png     Spearman correlation of the error and of each explanation score with the Task 1
+                          molecular characteristics (test set)
 
 Colours: categorical slots blue / orange / aqua; atom colours are a diverging blue-gray-red scale
 (blue: the atom raises the predicted log S, red: it lowers it; strength = GNNExplainer importance).
@@ -314,10 +316,42 @@ def atom_vs_bond_mask(d, row_index=None):
     _save(fig, "atom_vs_bond_mask.png")
 
 
+def characteristics(d):
+    from dashboard.data import SHORT_NAMES
+    c = pd.read_csv(RESULTS / "gnnexplainer" / "characteristics.csv")
+    c = c[c.group == "all"].set_index("characteristic")
+    columns = {"spearman_abs_error": "absolute\nerror", "spearman_necessity": "necessity",
+               "spearman_sufficiency": "sufficiency", "spearman_quality": "quality",
+               "spearman_rank_agreement": "seed\nagreement", "spearman_quality_delete": "quality\n(delete)"}
+    values = c[list(columns)].to_numpy()
+    names = [SHORT_NAMES.get(i, "Measured log S") for i in c.index]
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    image = ax.imshow(values, cmap=LinearSegmentedColormap.from_list("d", [RED, NEUTRAL, BLUE]), vmin=-0.5, vmax=0.5,
+                      aspect="auto")
+    for i in range(values.shape[0]):
+        for j in range(values.shape[1]):
+            ax.text(j, i, f"{values[i, j]:+.2f}", ha="center", va="center", fontsize=7.5,
+                    color=TEXT if abs(values[i, j]) < 0.35 else "white")
+    ax.set_xticks(range(len(columns)), list(columns.values()), fontsize=8)
+    ax.set_yticks(range(len(names)), names, fontsize=8)
+    ax.axvline(0.5, color="white", lw=3)
+    ax.axvline(4.5, color="white", lw=3)
+    ax.grid(False)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    bar = fig.colorbar(image, ax=ax, fraction=0.04, pad=0.02)
+    bar.set_label("Spearman correlation with the characteristic", fontsize=8)
+    bar.outline.set_visible(False)
+    ax.set_title("Test molecules: what goes with larger errors and with better explanations\n"
+                 "(zero masking unless marked; |r| > 0.19 is significant at 5 % for n = 112)", fontsize=9)
+    _save(fig, "characteristics.png")
+
+
 def run():
     d = _load()
     for make in (performance, fidelity_curves, fidelity_scores, accuracy_vs_quality, stability, features_bonds,
-                 examples, atom_vs_bond_mask):
+                 examples, atom_vs_bond_mask, characteristics):
         make(d)
     print("written:", OUT)
 

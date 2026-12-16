@@ -8,8 +8,8 @@ Writes results/shared_model/:
                  shared split, and for test molecules the mean prediction of our 7 models (3 seeds each)
   metrics.csv    RMSE, MAE, bias and R^2 per partition for the shared model, and on the test set for each of our
                  models (mean over seeds) and their ensemble
-  groups.csv     test-set error summaries by measured solubility, size, similarity, functional group, ... (one row
-                 per characteristic and group)
+Errors by molecular characteristic (with the Task 1 grouping) are in results/gnnexplainer/characteristics.csv
+(python -m explain.patterns gnnexplainer), next to the explanation scores.
 
 Accuracy groups follow the fidelity protocol (configs/gnnexplainer.json): accurate <= 0.5 log S absolute error,
 wrong > 1.0, moderate in between; ESOL's measurement noise is about 0.6 log S.
@@ -40,33 +40,6 @@ def metrics(measured: pd.Series, predicted: pd.Series) -> dict:
             "r2": float(1 - (error ** 2).sum() / ((measured - measured.mean()) ** 2).sum())}
 
 
-def group_table(test: pd.DataFrame) -> pd.DataFrame:
-    """Test-set error by characteristic. Numeric characteristics are cut into fixed, readable bins."""
-    bins = {
-        "measured_log_s": [-np.inf, -6, -4, -2, 0, np.inf],
-        "heavy_atoms": [0, 6, 10, 15, 20, np.inf],
-        "logp": [-np.inf, 0, 2, 4, 6, np.inf],
-        "nearest_train_similarity": [0, 0.3, 0.4, 0.5, 0.7, 1.0],
-        "aromatic_fraction": [-0.01, 0, 0.4, 0.7, 1.0],
-        "halogens": [-1, 0, 1, 3, np.inf],
-        "rotatable_bonds": [-1, 0, 2, 5, np.inf],
-    }
-    rows = []
-    for column, edges in bins.items():
-        for group, part in test.groupby(pd.cut(test[column], edges), observed=True):
-            rows.append({"characteristic": column, "group": str(group), **summary(part)})
-    for column in [c for c in test.columns if c.startswith("fg_")] + ["ring_free"]:
-        for value, part in test.groupby(test[column]):
-            rows.append({"characteristic": column, "group": str(bool(value)), **summary(part)})
-    return pd.DataFrame(rows)
-
-
-def summary(part: pd.DataFrame) -> dict:
-    return {"molecules": len(part), "mae": part.abs_error.mean(), "rmse": float(np.sqrt((part.error ** 2).mean())),
-            "bias": part.error.mean(), "wrong_share": (part.accuracy_group == "wrong").mean(),
-            "ours_mae": (part.ours_mean - part.measured_log_s).abs().mean() if "ours_mean" in part else np.nan}
-
-
 def run() -> None:
     limits = json.loads((ROOT / "configs" / "gnnexplainer.json").read_text())["fidelity"]["accuracy_groups"]
     shared = load_shared()
@@ -95,7 +68,6 @@ def run() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     table.to_csv(OUT / "molecules.csv", index=False, float_format="%.5f")
     pd.DataFrame(rows).to_csv(OUT / "metrics.csv", index=False, float_format="%.5f")
-    group_table(test).to_csv(OUT / "groups.csv", index=False, float_format="%.5f")
     print("written:", OUT)
 
 

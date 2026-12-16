@@ -49,7 +49,7 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
 | 9. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds: atom masks (main), per-feature masks and bond masks; direction of each atom's effect | `explain/gnnexplainer.py`, `explain/atom_effects.py`, `configs/gnnexplainer*.json`, `results/gnnexplainer*/` |
 | 10. Fidelity | Fidelity+ and Fidelity− over 10–90 % of atoms, two masking operations, 50 random atom sets, robust fidelity | `explain/fidelity.py`, `results/gnnexplainer/fidelity*.csv` |
 | 11. Stability and settings | Second criterion: agreement of the 5 seeds (vs chance) and sparsity; the same scores under 5 other GNNExplainer settings | `explain/stability.py`, `explain/settings_check.py`, `results/gnnexplainer/stability.csv`, `settings_check.csv` |
-| 12. Examples and figures | Strong and weak examples chosen by a fixed rule, accuracy vs explanation quality, report figures | `explain/examples.py`, `explain/figures.py`, `results/gnnexplainer/examples.csv`, `figures/task2/` |
+| 12. Patterns and examples | Scores by the Task 1 characteristics; strong and weak examples chosen by a fixed rule; accuracy vs explanation quality; report figures | `explain/patterns.py`, `explain/examples.py`, `explain/figures.py`, `results/gnnexplainer/characteristics.csv`, `examples.csv`, `figures/task2/` |
 | 13. Dashboard | Next: an Explanations page next to the Task 1 dashboard | to follow |
 
 ## Task 1 results
@@ -113,7 +113,7 @@ python -m unittest discover -s tests
 | `runs/` | Task 1: raw training runs and model weights (not tracked) |
 | `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
 | `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
-| `explain/` | Task 2: loads the shared model (`shared.py`), its performance (`performance.py`, `our_models.py`), runs GNNExplainer (`gnnexplainer.py`), atom directions (`atom_effects.py`), fidelity (`fidelity.py`), stability (`stability.py`), settings check (`settings_check.py`), examples (`examples.py`) and report figures (`figures.py`) |
+| `explain/` | Task 2: loads the shared model (`shared.py`), its performance (`performance.py`, `our_models.py`), runs GNNExplainer (`gnnexplainer.py`), atom directions (`atom_effects.py`), fidelity (`fidelity.py`), stability (`stability.py`), settings check (`settings_check.py`), patterns by characteristic (`patterns.py`), examples (`examples.py`) and report figures (`figures.py`) |
 | `results/shared_model/` | Task 2: shared-model errors with molecular characteristics; our models on the shared split |
 | `results/gnnexplainer*/` | Task 2: explanations (atom, feature, bond masks), directions, fidelity, stability, settings check, examples |
 | `figures/task2/` | Task 2: report figures (`python -m explain.figures`) |
@@ -239,6 +239,7 @@ molecules are a reference only.
 | Preserve signs where meaningful | [Direction of atom effects](#direction-of-atom-effects-python--m-explainatom_effects-gnnexplainer) |
 | Fidelity+ / Fidelity− with masking, fraction, random comparison | [Fidelity](#fidelity-python--m-explainfidelity-gnnexplainer) |
 | Second criterion: why, how, limitations | [Stability and sparsity](#stability-and-sparsity-python--m-explainstability-gnnexplainer), [Settings check](#settings-check-python--m-explainsettings_check-gnnexplainer---molecules-100) |
+| How scores vary across molecules (Task 1 characteristics) | [Scores across molecular characteristics](#scores-across-molecular-characteristics-python--m-explainpatterns-gnnexplainer) |
 | Examples with stronger and weaker scores, accurate and inaccurate | [Examples](#examples-with-stronger-and-weaker-scores-python--m-explainexamples-gnnexplainer) |
 | Explanation quality vs prediction accuracy | [Accuracy and explanation quality](#accuracy-and-explanation-quality) |
 | Limitations of the measures | [Limitations](#limitations) |
@@ -261,17 +262,19 @@ context: they differ from the shared model only in the model.
 
 - Accuracy groups (used throughout Task 2): 54 test molecules accurate (|error| ≤ 0.5), 34 moderate, 25 wrong
   (> 1.0). The measurement noise of ESOL is about 0.6 log S.
-- Extremes are pulled towards the mean: very insoluble molecules (log S ≤ −6) are predicted too soluble (bias +0.46),
-  soluble ones too insoluble (error vs measured: r = −0.30).
-- Errors are larger for molecules unlike the training set (similarity ≤ 0.3: MAE 0.80; > 0.5: 0.54), for large
-  molecules (> 20 atoms: MAE 0.86) and for flexible ones (> 5 rotatable bonds: MAE 0.86, bias +0.57).
+- Extremes are pulled towards the mean: very insoluble molecules are predicted too soluble (lowest quartile of
+  measured log S: bias +0.43, MAE 0.88), soluble ones too insoluble (error vs measured: r = −0.30).
+- With the Task 1 characteristics and grouping (quartiles, see
+  [Scores across molecular characteristics](#scores-across-molecular-characteristics-python--m-explainpatterns-gnnexplainer)):
+  errors grow for molecules unlike the training set (least similar quartile MAE 0.90, most similar 0.49) and for large
+  molecules (22–42 heavy atoms MAE 0.91, 4–16 atoms 0.52), as they did for our own models in Task 1.
 - The errors are mostly shared with our models: signed errors correlate at r = 0.86 with our ensemble, and 12 of the
   25 wrong test molecules are also wrong for at least 5 of our 7 models. The largest misses (Kepone, a cage with 10
   chlorines, −3.4; Etomidate +2.7; Etofenprox +2.7) are hard molecules rather than quirks of this one model.
 
 Outputs in `results/shared_model/`: `molecules.csv` (prediction, error, accuracy group, Task 1 characteristics and
-functional groups, similarity to the closest training molecule, our models' predictions), `metrics.csv`,
-`groups.csv` (test error by characteristic) and `our_models_test.csv`.
+functional groups, similarity to the closest training molecule, our models' predictions), `metrics.csv` and
+`our_models_test.csv`.
 
 ### GNNExplainer (`python -m explain.gnnexplainer configs/gnnexplainer.json`)
 
@@ -439,6 +442,30 @@ zero-masking fidelity; feature masks are close behind. Fewer epochs give less st
 With a bond mask the atom ranking becomes less faithful under zero masking and less stable, yet scores better under
 delete masking: removing bonds resembles deleting atoms, so the fidelity verdict depends on how atoms are removed and
 both maskings are reported throughout.
+
+### Scores across molecular characteristics (`python -m explain.patterns gnnexplainer`)
+
+Task 2 builds on Task 1: the explanation scores are grouped by exactly the characteristics and groups of the Task 1
+dashboard (`dashboard/data.py`: similarity to training, functional groups, halogens, logP, polar surface area, H-bond
+donors, aromatic proportion, molecular weight, heavy atoms, rings, rotatable bonds; quartiles or counts), plus
+measured log S. `results/gnnexplainer/characteristics.csv` holds, per characteristic and group of test molecules, the
+error (RMSE, MAE, bias, share wrong) next to the median explanation scores, and per characteristic the Spearman
+correlation of each score with it.
+
+![Errors and scores by characteristic](figures/task2/characteristics.png)
+
+- **Polarity decides explanation quality, size does not.** Explanations are more necessary and more stable for polar
+  molecules (polar surface area: necessity +0.40, seed agreement +0.45; H-bond donors +0.20 / +0.31) and weaker for
+  lipophilic ones (logP: quality −0.35, seed agreement −0.40). Molecules with 3 or more H-bond donors reach a median
+  quality of 0.91. Size hardly matters (heavy atoms: quality −0.14).
+- **Familiarity drives the error, not the explanation.** Molecules unlike the training set have the largest errors
+  (similarity vs |error|: −0.20) but equally good explanations (quality +0.01): GNNExplainer describes what the model
+  does just as faithfully when the model is extrapolating.
+- **Weak groups**: esters and ketones/aldehydes have low sufficiency (median 0.36 and 0.34, quality ≈ 0.5); the
+  carbonyl oxygen is important, but the rest of the molecule still carries much of the prediction.
+- **Delete masking runs the other way** (logP +0.42, polar surface area −0.44): under deletion, explanations of
+  lipophilic molecules look better and those of polar molecules worse. Which molecules count as "well explained"
+  depends on the masking choice.
 
 ### Examples with stronger and weaker scores (`python -m explain.examples gnnexplainer`)
 

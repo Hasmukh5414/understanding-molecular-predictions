@@ -56,6 +56,33 @@ class ExplainTest(unittest.TestCase):
         self.assertTrue(torch.allclose(atom_scores(mask, x), torch.tensor([0.6, 0.2])))
         self.assertTrue(torch.equal(atom_scores(mask[:, :1], x), mask[:, 0]))
 
+    def test_mask_change_uses_the_bond_mask(self):
+        from explain.gnnexplainer import soft_prediction
+        from explain.shared import predict
+        graph = self.shared.graphs[molecule("Phenol")]
+        ones = torch.ones(graph.num_nodes, 1)
+        full = predict(self.shared.model, graph)
+        self.assertAlmostEqual(soft_prediction(self.shared.model, graph, ones, None), full, places=5)
+        self.assertAlmostEqual(soft_prediction(self.shared.model, graph, ones, torch.ones(graph.edge_index.size(1))),
+                               full, places=5)
+        no_messages = soft_prediction(self.shared.model, graph, ones, torch.zeros(graph.edge_index.size(1)))
+        self.assertNotAlmostEqual(no_messages, full, places=3)
+        self.assertAlmostEqual(predict(self.shared.model, graph), full, places=6)  # masks removed again
+
+    def test_feature_and_bond_tables(self):
+        from explain.gnnexplainer import bond_rows, feature_rows
+        graph = self.shared.graphs[molecule("Phenol")]
+        symbols = element_symbols(graph, self.shared.feature_names)
+        mask = torch.rand(graph.num_nodes, graph.x.size(1))
+        rows = feature_rows(0, 0, mask, graph.x, symbols)
+        oxygen = next(r for r in rows if r["element"] == "O")
+        self.assertEqual(oxygen["hydrogens"], 1)
+        self.assertAlmostEqual(oxygen["element_mask"], float(mask[oxygen["atom_index"], 2]), places=6)
+        self.assertIsNone(oxygen["charge_mask"])
+        bonds = bond_rows(0, 0, torch.arange(graph.edge_index.size(1), dtype=torch.float), graph, symbols)
+        self.assertEqual(len(bonds), graph.edge_index.size(1) // 2)
+        self.assertEqual({b["bond_type"] for b in bonds}, {"single", "aromatic"})
+
 
 class FidelityTest(unittest.TestCase):
     def setUp(self):
@@ -108,6 +135,19 @@ class FidelityTest(unittest.TestCase):
         groups = self.settings["accuracy_groups"]
         self.assertEqual([accuracy_group(e, groups) for e in (0.3, 0.7, 1.4)], ["accurate", "moderate", "wrong"])
 
+    def test_single_atom_contributions(self):
+        from explain.atom_effects import single_atom_contributions
+        from explain.shared import predict
+        graph = self.shared.graphs[molecule("Phenol")]
+        full = predict(self.shared.model, graph)
+        zero = single_atom_contributions(self.shared.model, graph, "zero")
+        for atom in range(graph.num_nodes):
+            x = graph.x.clone()
+            x[atom] = 0
+            self.assertAlmostEqual(zero[atom], full - predict(self.shared.model, graph, x), places=4)
+        oxygen = element_symbols(graph, self.shared.feature_names).index("O")
+        self.assertGreater(zero[oxygen], 0)  # the hydroxyl oxygen raises the predicted solubility
+
 
 class StabilityTest(unittest.TestCase):
     def test_identical_seeds_are_perfectly_stable(self):
@@ -126,6 +166,41 @@ class StabilityTest(unittest.TestCase):
         self.assertEqual(random_jaccard(5, 5), 1.0)
         self.assertAlmostEqual(random_jaccard(4, 1), 0.25)  # two single atoms coincide with probability 1/4
         self.assertAlmostEqual(random_jaccard(4, 2), (4 / 6) * (1 / 3) + (1 / 6) * 1.0)
+
+
+class ExamplesAndPerformanceTest(unittest.TestCase):
+    def test_quality_is_high_only_when_both_scores_are_high(self):
+        import pandas as pd
+        from explain.examples import harmonic
+        q = harmonic(pd.Series([1.0, 1.0, 0.5, 0.0]), pd.Series([1.0, 0.2, 0.5, 0.0]))
+        self.assertEqual(q.round(3).tolist(), [1.0, 0.333, 0.5, 0.0])
+
+    def test_example_selection_rule(self):
+        import pandas as pd
+        from explain.examples import select
+        table = pd.DataFrame({
+            "accuracy_group": ["accurate"] * 4 + ["wrong"] * 4 + ["moderate"],
+            "quality": [0.9, 0.8, 0.3, 0.2, 0.95, 0.6, 0.5, 0.1, 0.7],
+            "quality_delete": [0.9, 0.8, 0.3, 0.2, 0.95, 0.6, 0.5, 0.1, 0.0],
+            "rank_agreement": [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.4],
+            "flat_explanation": [False] * 9,
+        })
+        example = select(table, per_cell=1)
+        self.assertEqual(example[0], "strong, accurate")
+        self.assertEqual(example[3], "weak, accurate")
+        self.assertEqual(example[4], "strong, wrong")
+        self.assertEqual(example[7], "weak, wrong")
+        self.assertEqual(example[8], "least stable")
+
+    def test_accuracy_groups_and_metrics(self):
+        import pandas as pd
+        from explain.performance import accuracy_group, metrics
+        groups = accuracy_group(pd.Series([0.1, 0.5, 0.7, 1.0, 1.2]), {"accurate": 0.5, "wrong": 1.0})
+        self.assertEqual(groups.tolist(), ["accurate", "accurate", "moderate", "moderate", "wrong"])
+        m = metrics(pd.Series([0.0, 1.0, 2.0]), pd.Series([1.0, 1.0, 1.0]))
+        self.assertAlmostEqual(m["rmse"], (2 / 3) ** 0.5)
+        self.assertAlmostEqual(m["mae"], 2 / 3)
+        self.assertAlmostEqual(m["r2"], 0.0)
 
 
 if __name__ == "__main__":

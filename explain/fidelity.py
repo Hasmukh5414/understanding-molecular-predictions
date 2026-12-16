@@ -186,7 +186,8 @@ def run(experiment: str) -> Path:
         folder / "fidelity_summary.csv", index=False, float_format="%.5f")
     pd.DataFrame(seed_rows).to_csv(folder / "fidelity_by_seed.csv", index=False, float_format="%.5f")
     manifest = json.loads((folder / "manifest.json").read_text())
-    manifest["fidelity_settings"] = settings
+    manifest["plan"]["fidelity"] = settings  # the explanation run's plan may hold an older fidelity block
+    manifest.pop("fidelity_settings", None)
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return folder
 

@@ -37,7 +37,7 @@
       "zero",
       "delete"
     ],
-    "masking_notes": "zero: set all 11 features of a masked atom to 0 (the operation GNNExplainer's mask applies); delete: remove the atom and its bonds",
+    "masking_notes": "zero: set all 11 features of a masked atom to 0, the operation GNNExplainer's mask applies. The result is a 'blank atom' (no element, no hydrogens, no charge) that never occurs in real molecules, so the model sees an out-of-distribution input; its bonds and message passing stay in place. delete: remove the atom and its bonds, a real but smaller and possibly fragmented molecule.",
     "fraction_curve": [
       0.1,
       0.2,

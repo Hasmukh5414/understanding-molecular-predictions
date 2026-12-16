@@ -1,0 +1,66 @@
+{
+  "experiment": "gnnexplainer_features",
+  "description": "Task 2: GNNExplainer on the shared checkpoint with one mask value per atom feature (node_mask_type 'attributes'): 9 element flags, hydrogen count and formal charge. Shows whether an atom matters for its element or for its hydrogens/charge. Atom score = mean mask over the atom's non-zero features (a mask on a zero feature has no effect). Same seeds, epochs and penalties as 'gnnexplainer'.",
+  "model": "shared_model/reference/best_model.pt",
+  "partitions": [
+    "train",
+    "validation",
+    "test"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "explainer": {
+    "algorithm": "GNNExplainer",
+    "explanation_type": "model",
+    "node_mask_type": "attributes",
+    "edge_mask_type": null,
+    "model_config": {
+      "mode": "regression",
+      "task_level": "graph",
+      "return_type": "raw"
+    },
+    "epochs": 1000,
+    "lr": 0.01,
+    "coeffs": {
+      "node_feat_size": 1.0,
+      "node_feat_reduction": "mean",
+      "node_feat_ent": 0.1
+    }
+  },
+  "fidelity": {
+    "masking": [
+      "zero",
+      "delete"
+    ],
+    "masking_notes": "zero: set all 11 features of a masked atom to 0, the operation GNNExplainer's mask applies. The result is a 'blank atom' (no element, no hydrogens, no charge) that never occurs in real molecules, so the model sees an out-of-distribution input; its bonds and message passing stay in place. delete: remove the atom and its bonds, a real but smaller and possibly fragmented molecule.",
+    "fraction_curve": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "headline_fraction": 0.3,
+    "min_atoms": 1,
+    "random_repeats": 50,
+    "robust": {
+      "alpha_plus": 0.1,
+      "alpha_minus": 0.9,
+      "samples": 50
+    },
+    "flat_range": 0.05,
+    "accuracy_groups": {
+      "accurate": 0.5,
+      "wrong": 1.0
+    }
+  }
+}

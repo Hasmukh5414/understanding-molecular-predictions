@@ -19,7 +19,7 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
                           baseline: default settings        reproduce supplied results  ✔
                           (configs/baseline.json)                   │
                                       │                             ▼
-                                      ▼                     explanation method        (next)
+                                      ▼                     GNNExplainer atom importance ✔
                           tuning: 30 settings per model             │
                           × 6 runs = 1,260 runs                     ▼
                           (configs/tuning.json)             fidelity+ / fidelity− vs random masks,
@@ -42,7 +42,8 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
 | 5. Selection and test | Best setting per model by mean validation RMSE; test partitions scored once afterwards | `results/tuning/summary.csv`, `test_check.csv` |
 | 6. Error dashboard | Where and why the selected models make large errors | `app.py`, `dashboard/` |
 | 7. Shared model | The model every group uses for Task 2, kept exactly as supplied and checked to reproduce its results | `shared_model/` |
-| 8. Explanations and fidelity | Next: explanation method, fidelity protocol, dashboard extension | to follow |
+| 8. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds each: one importance value (0–1) per atom | `explain/`, `configs/gnnexplainer.json`, `results/gnnexplainer/` |
+| 9. Fidelity and stability | Next: fidelity against random masks, stability across seeds, dashboard extension | to follow |
 
 ## Task 1 results
 
@@ -96,11 +97,13 @@ python -m unittest discover -s tests
 | `data/raw/delaney-processed.csv` | ESOL source data, unchanged |
 | `data/splits/{random,scaffold}/seed-N.csv` | Task 1: frozen 80/10/10 splits, one partition label per record |
 | `esol/` | Task 1: training code (see below) |
-| `configs/` | Task 1: one plan file per experiment (`baseline`, `tuning`) |
+| `configs/` | One plan file per experiment: Task 1 `baseline`, `tuning`; Task 2 `gnnexplainer` |
 | `results/<experiment>/` | Task 1: leaderboards, test check and dashboard data (tracked) |
 | `runs/` | Task 1: raw training runs and model weights (not tracked) |
 | `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
 | `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
+| `explain/` | Task 2: loads the shared model (`shared.py`) and runs GNNExplainer (`gnnexplainer.py`) |
+| `results/gnnexplainer/` | Task 2: per-molecule predictions, per-run diagnostics and per-atom importance |
 | `tests/` | Unit tests for data, splits, models, training, the dashboard and the shared checkpoint |
 | `requirements.txt` | Dashboard dependencies (installed by Streamlit Community Cloud) |
 | `requirements-training.txt` | Adds PyTorch and PyTorch Geometric for training and the shared model |
@@ -207,3 +210,25 @@ All blocks share three selections: the model, one prediction and one group of pr
 | `predictions.csv` | Prediction, error and similarity to the closest training molecule, per model, split type, seed and molecule |
 | `history.csv` | Training and validation RMSE per epoch, per model, split type and seed |
 | `manifest.json` | Source experiment and each model's chosen settings |
+
+## Task 2 in detail
+
+### GNNExplainer (`python -m explain.gnnexplainer configs/gnnexplainer.json`)
+
+GNNExplainer learns one mask value between 0 and 1 per atom. The atom features are multiplied by the mask and the
+mask is optimised so that the masked molecule keeps the model's prediction (squared error, the regression form)
+while as few atoms as possible stay switched on (size and entropy penalties). The final mask value is the atom's
+importance. It has no sign: it says how much the model needs an atom, not whether the atom raises or lowers log S.
+
+| Setting | Value | Why |
+|---|---|---|
+| Explanation type | `model` (explain the model's prediction, not the measured value) | The task asks how explanations reflect the model's behaviour; also meaningful for wrong predictions |
+| Mask | one value per atom (`node_mask_type="object"`), no bond mask | Atom scores directly; bond masks made results unstable in a first check |
+| Optimisation | 1000 epochs, Adam lr 0.01, PyG default penalties (size 1.0 mean, entropy 0.1) | Shorter runs did not keep the prediction |
+| Seeds | 0–4 for every molecule | GNNExplainer starts from random mask values; repeated runs measure stability |
+| Molecules | all 1,128 of the shared split | Validation and test are the main evaluation set; training is a reference |
+
+Outputs in `results/gnnexplainer/`: `molecules.csv` (partition, measured and predicted log S, error, atom count),
+`explanations.csv` (per molecule and seed: prediction with the soft mask applied and its change), `atom_importance.csv`
+(per molecule, seed and atom: element and importance) and `manifest.json` (plan, checkpoint fingerprint, versions).
+Row numbers follow the shared model (`row_index` from 0; `record_id = row_index + 1`).

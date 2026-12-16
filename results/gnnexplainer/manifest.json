@@ -1,0 +1,57 @@
+{
+  "plan": {
+    "experiment": "gnnexplainer",
+    "description": "Task 2: GNNExplainer on the shared checkpoint (weights fixed). One learned mask value per atom (node_mask_type 'object'); no bond mask. Every molecule of the shared split is explained with 5 seeds; validation and test molecules are the main evaluation set, training molecules a reference.",
+    "model": "shared_model/reference/best_model.pt",
+    "partitions": [
+      "train",
+      "validation",
+      "test"
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "explainer": {
+      "algorithm": "GNNExplainer",
+      "explanation_type": "model",
+      "node_mask_type": "object",
+      "edge_mask_type": null,
+      "model_config": {
+        "mode": "regression",
+        "task_level": "graph",
+        "return_type": "raw"
+      },
+      "epochs": 1000,
+      "lr": 0.01,
+      "coeffs": {
+        "node_feat_size": 1.0,
+        "node_feat_reduction": "mean",
+        "node_feat_ent": 0.1
+      }
+    },
+    "fidelity": {
+      "masking": "set all 11 features of a masked atom to 0 (the operation GNNExplainer's mask applies)",
+      "top_fraction": 0.25,
+      "min_atoms": 1,
+      "fraction_curve": [
+        0.1,
+        0.25,
+        0.5
+      ],
+      "random_repeats": 50
+    }
+  },
+  "checkpoint_sha256": "702abd8943e45929ca5a4f4ea26935f75453d058e2f6a05757e20fa8635edb44",
+  "molecules": 1128,
+  "runtime_seconds": 990.4,
+  "workers": 6,
+  "versions": {
+    "python": "3.12.8",
+    "torch": "2.15.0",
+    "torch_geometric": "2.8.1"
+  }
+}

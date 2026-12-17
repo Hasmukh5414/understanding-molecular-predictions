@@ -30,10 +30,10 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
                           (results/tuning/)                         │
                                       │                             ▼
                                       ▼                     examples by a fixed rule,
-                          error dashboard (app.py)          accuracy vs quality, figures  ✔
+                          error dashboard (page 1)          accuracy vs quality, figures  ✔
                                                                     │
                                                                     ▼
-                                                            dashboard: Explanations page (next)
+                                                            dashboard: Explanations page   ✔
 ```
 
 | Stage | What was done | Where |
@@ -43,14 +43,14 @@ whose explanations we evaluate for fidelity (Task 2). This repository holds both
 | 3. Baseline | Every model once with plain default settings (42 runs) | `configs/baseline.json`, `results/baseline/` |
 | 4. Tuning | 30 random settings per model, each trained on 3 random + 3 scaffold splits (1,260 runs, about 28 CPU hours) | `configs/tuning.json`, `results/tuning/` |
 | 5. Selection and test | Best setting per model by mean validation RMSE; test partitions scored once afterwards | `results/tuning/summary.csv`, `test_check.csv` |
-| 6. Error dashboard | Where and why the selected models make large errors | `app.py`, `dashboard/` |
+| 6. Error dashboard | Where and why the selected models make large errors | `views/model_errors.py`, `dashboard/` |
 | 7. Shared model | The model every group uses for Task 2, kept exactly as supplied and checked to reproduce its results | `shared_model/` |
 | 8. Shared model performance | Where it predicts well and fails (test set, by solubility, size, similarity, functional group); our 7 models retrained on the same split for context | `explain/performance.py`, `explain/our_models.py`, `results/shared_model/` |
 | 9. Explanations | GNNExplainer on every molecule of the shared split, 5 seeds: atom masks (main), per-feature masks and bond masks; direction of each atom's effect | `explain/gnnexplainer.py`, `explain/atom_effects.py`, `configs/gnnexplainer*.json`, `results/gnnexplainer*/` |
 | 10. Fidelity | Fidelity+ and Fidelity− over 10–90 % of atoms, two masking operations, 50 random atom sets, robust fidelity | `explain/fidelity.py`, `results/gnnexplainer/fidelity*.csv` |
 | 11. Stability and settings | Second criterion: agreement of the 5 seeds (vs chance) and sparsity; the same scores under 5 other GNNExplainer settings | `explain/stability.py`, `explain/settings_check.py`, `results/gnnexplainer/stability.csv`, `settings_check.csv` |
 | 12. Patterns and examples | Scores by the Task 1 characteristics; strong and weak examples chosen by a fixed rule; accuracy vs explanation quality; report figures | `explain/patterns.py`, `explain/examples.py`, `explain/figures.py`, `results/gnnexplainer/characteristics.csv`, `examples.csv`, `figures/task2/` |
-| 13. Dashboard | Next: an Explanations page next to the Task 1 dashboard | to follow |
+| 13. Dashboard | Explanations page next to the Task 1 page: explanation scores across molecules and beside prediction errors, down to one molecule's atoms | `views/explanations.py`, `dashboard/explanation_*.py` |
 
 ## Task 1 results
 
@@ -111,7 +111,7 @@ python -m unittest discover -s tests
 | `configs/` | One plan file per experiment: Task 1 `baseline`, `tuning`; Task 2 `gnnexplainer`, `gnnexplainer_features`, `gnnexplainer_bonds` |
 | `results/<experiment>/` | Task 1: leaderboards, test check and dashboard data (tracked) |
 | `runs/` | Task 1: raw training runs and model weights (not tracked) |
-| `app.py`, `dashboard/` | Dashboard: `data.py` loads results, `charts.py` draws the figures, `molecule.py` draws structures |
+| `app.py`, `views/`, `dashboard/` | Dashboard: `app.py` lists the two pages (`views/model_errors.py`, `views/explanations.py`); `data.py` / `explanation_data.py` load results, `charts.py` / `explanation_charts.py` draw the figures, `molecule.py` draws structures |
 | `shared_model/` | Task 2: the shared model, code, checkpoint and reference results exactly as supplied |
 | `explain/` | Task 2: loads the shared model (`shared.py`), its performance (`performance.py`, `our_models.py`), runs GNNExplainer (`gnnexplainer.py`), atom directions (`atom_effects.py`), fidelity (`fidelity.py`), stability (`stability.py`), settings check (`settings_check.py`), patterns by characteristic (`patterns.py`), examples (`examples.py`) and report figures (`figures.py`) |
 | `results/shared_model/` | Task 2: shared-model errors with molecular characteristics; our models on the shared split |
@@ -391,7 +391,7 @@ size.
   molecules, and the advantage vanishes above 60 % of the atoms. The robust version, which blanks out far fewer atoms,
   is better than random in 81 % of molecules, so much of the weak sufficiency comes from the unrealistic inputs of
   heavy masking rather than from the explanation.
-- Necessity and sufficiency are unrelated per molecule (Spearman 0.03): they are two different properties.
+- Necessity and sufficiency are unrelated per molecule (Spearman 0.01, 112 informative test molecules): they are two different properties.
 - With atoms deleted the explanation does worse than random: deleting any atom makes the molecule smaller, which the
   model reads as more soluble, and GNNExplainer's choices (more O and N than random) partly cancel that size effect.
   GNNExplainer finds the atoms whose chemical identity the model uses, not the size effect.
@@ -508,6 +508,32 @@ Spearman of quality with |error|: −0.06. Wrong predictions have slightly lower
 each group is much larger than the difference. This is expected for `explanation_type="model"`: the explanation
 describes what the model does, and a faithful explanation of a wrong prediction (Raffinose, Etomidate) shows *why*
 the model is wrong rather than being a worse explanation.
+
+### Dashboard: Explanations page
+
+The dashboard has two pages (`python -m streamlit run app.py`): **Model errors (Task 1)** and **Explanations
+(Task 2)**; it opens on the Explanations page. The Explanations page reads only the CSV files in `results/` (no PyTorch), like page 1. Unlike page 1 it
+starts with the **test** molecules: for the shared model the 113 test molecules are the agreed evaluation set, and
+the model's weights are fixed, so nothing is chosen on them. Validation confirms the results; training molecules are a
+reference.
+
+The sidebar picks the molecules (test, validation, training) and the score shown in every chart: quality (harmonic
+mean of necessity and sufficiency), necessity, sufficiency or seed agreement. The atom removal used by fidelity
+(zeroed or deleted) is under *Advanced*.
+
+The page is built around one linked view, with the details in tabs:
+
+| Part | What it shows | Interaction |
+|---|---|---|
+| Header | *Necessity above random* and *Sufficiency above random* (share of molecules whose highlighted atoms are needed or enough), median *seed agreement*, and the shared model's RMSE (as in Task 1; MAE in its tooltip) | Recomputed for the active filter; *Clear filter* removes it |
+| Score vs prediction error | Every molecule's explanation score against its prediction error, with accurate, moderate and wrong predictions marked | Click a dot to show the molecule next to it; box or lasso filters the whole page; jump to an example chosen by the fixed rule |
+| Selected molecule | Measured, predicted, error and the three scores with their rank; the structure coloured by direction, atom mask, feature masks (atom score = mean over the atom's non-zero features, with the rank agreement to the atom mask) or bond masks; the top atoms. Starts on the best explained "strong, accurate" example, so it is never empty | Switch the colouring |
+| Tab: selected molecule in detail | Its own Fidelity+ / Fidelity− curves against the 50 random sets; the spread of the 5 seeds, element-vs-hydrogens feature masks or the bond table (following the colouring); our 7 Task 1 models retrained on the same split | |
+| Tab: which molecules are explained well? | The score across the Task 1 characteristics (the 4 strongest by Spearman correlation, all on request), functional groups as bars, and one characteristic molecule by molecule | Click a line for its detail; click a bar to filter the page; click a dot to show that molecule |
+| Tab: how faithful overall? | Mean fidelity curves vs random atoms, necessity against sufficiency, median scores per accuracy group, and the settings check (atom vs feature vs bond masks, fewer epochs) | Click a dot to show that molecule; box or lasso filters |
+| Tab: all molecules | Every molecule (or the filtered ones), lowest score first | Select a row to show it at the top |
+
+The selected molecule is kept in the URL (`?x_molecule=<row_index>`), so a view can be shared.
 
 ### Limitations
 

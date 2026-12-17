@@ -20,7 +20,7 @@ from dashboard.data import CHARACTERISTICS, MEASUREMENT_NOISE, SHORT_NAMES, char
 from dashboard.explanation_data import (ACCURACY, MASKINGS, MODEL_NAMES, SCORE_HELP, SCORES, atom_labels,
                                         curve_summary, load_explanations, rank_text, score_column, share_above,
                                         spearman)
-from dashboard.molecule import explanation_svg
+from dashboard.explanation_molecule import explanation_svg
 
 data = load_explanations()
 table = data["table"]
